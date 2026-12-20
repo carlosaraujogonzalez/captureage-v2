@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CaptureAge v2 — tHe ChArLyEr</title>
+    <style>
+        :root {
+            --bg: #0f1318;
+            --panel: #171d26;
+            --border: #2a3441;
+            --text: #e6edf3;
+            --muted: #8b949e;
+            --accent: #d4a017;
+            --accent-hover: #e5b32a;
+            --ok: #2ea043;
+            --err: #f85149;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            color: var(--accent);
+        }
+
+        .subtitle {
+            margin: 0.25rem 0 0;
+            font-size: 0.9rem;
+            color: var(--muted);
+        }
+
+        .controls {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 0.55rem 0.8rem;
+            border-radius: 6px;
+            min-width: 200px;
+        }
+
+        button {
+            background: var(--accent);
+            color: #111;
+            border: none;
+            padding: 0.55rem 1rem;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button:hover { background: var(--accent-hover); }
+        button.secondary {
+            background: var(--panel);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        button.secondary:hover { border-color: var(--accent); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .status {
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            color: var(--muted);
+            min-height: 1.2rem;
+        }
+        .status.ok { color: var(--ok); }
+        .status.err { color: var(--err); }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 0.8rem 1rem;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.92rem;
+        }
+
+        th {
+            color: var(--muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.78rem;
+            letter-spacing: 0.04em;
+        }
+
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; color: var(--muted); }
+        .empty { padding: 2rem; text-align: center; color: var(--muted); }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div>
+            <h1>CaptureAge v2</h1>
+            <p class="subtitle">Historial de partidas — <strong>tHe ChArLyEr</strong> (20717762)</p>
+        </div>
+        <div class="controls">
+            <input type="text" id="mapFilter" placeholder="Filtrar por mapa (ej. Kawasan)" />
+            <button class="secondary" id="btnFilter">Filtrar</button>
+            <button id="btnSync">Sincronizar</button>
+        </div>
+    </header>
+
+    <div id="status" class="status"></div>
+
+    <div class="card">
+        <table>
+            <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Mapa</th>
+                <th>Duración</th>
+                <th>Parche</th>
+                <th>Match UUID</th>
+            </tr>
+            </thead>
+            <tbody id="matchesBody">
+            <tr><td colspan="5" class="empty">Cargando partidas...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const tbody = document.getElementById('matchesBody');
+    const statusEl = document.getElementById('status');
+    const mapFilter = document.getElementById('mapFilter');
+    const btnFilter = document.getElementById('btnFilter');
+    const btnSync = document.getElementById('btnSync');
+    const CIV_NAMES = {
+        1: 'Britons', 2: 'Franks', 3: 'Goths', 4: 'Teutons', 5: 'Japanese',
+        6: 'Chinese', 7: 'Byzantines', 8: 'Persians', 9: 'Saracens', 10: 'Turks',
+        11: 'Vikings', 12: 'Mongols', 13: 'Celts', 14: 'Spanish', 15: 'Aztecs',
+        16: 'Mayans', 17: 'Huns', 18: 'Koreans', 19: 'Italians', 20: 'Hindustanis',
+        21: 'Incas', 22: 'Magyars', 23: 'Slavs', 24: 'Portuguese', 25: 'Ethiopians',
+        26: 'Malians', 27: 'Berbers', 28: 'Khmer', 29: 'Malay', 30: 'Burmese',
+        31: 'Vietnamese', 32: 'Bulgarians', 33: 'Tatars', 34: 'Cumans', 35: 'Lithuanians',
+        36: 'Burgundians', 37: 'Sicilians', 38: 'Poles', 39: 'Bohemians', 40: 'Dravidians',
+        41: 'Bengalis', 42: 'Gurjaras', 43: 'Romans', 44: 'Armenians', 45: 'Georgians'
+    };
+
+    function setStatus(msg, type = '') {
+        statusEl.textContent = msg;
+        statusEl.className = 'status ' + type;
+    }
+
+    function formatDuration(seconds) {
+        if (!seconds || seconds <= 0) return '-';
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function formatDate(iso) {
+        if (!iso) return '-';
+        return new Date(iso).toLocaleString('es-ES', {
+            dateStyle: 'short',
+            timeStyle: 'short'
+        });
+    }
+
+    function civLabel(civId) {
+        if (civId == null) return '-';
+        return CIV_NAMES[civId] ?? `Civ #${civId}`;
+    }
+
+    function renderOutcome(outcome) {
+        if (outcome === 1) return '<span style="color:#2ea043;font-weight:700">W</span>';
+        if (outcome === 0) return '<span style="color:#f85149;font-weight:700">L</span>';
+        return '-';
+    }
+
+    function renderElo(p) {
+        if (!p || p.newRating == null) return '-';
+        const delta = p.ratingDelta ?? 0;
+        const sign = delta > 0 ? `+${delta}` : `${delta}`;
+        const color = delta > 0 ? '#2ea043' : delta < 0 ? '#f85149' : '#8b949e';
+        return `${p.oldRating ?? '?'} → <strong>${p.newRating}</strong> <span style="color:${color}">(${sign})</span>`;
+    }
+
+    async function loadMatches() {
+        const mapName = mapFilter.value.trim();
+        const url = mapName
+            ? `/api/matches?mapName=${encodeURIComponent(mapName)}`
+            : '/api/matches';
+
+        try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const matches = await res.json();
+
+            if (!matches.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty">No hay partidas para mostrar.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = matches.map(m => {
+                const p = m.primaryPlayer;
+                const playersTooltip = (m.members || [])
+                    .map(mem => `#${mem.profileId} (${civLabel(mem.civilizationId)} · ${mem.newRating ?? '-'})`)
+                    .join(' vs ');
+
+                return `
+                    <tr title="${playersTooltip}">
+                      <td>${formatDate(m.playedAt)}</td>
+                      <td><strong>${m.mapName ?? 'Unknown'}</strong></td>
+                      <td>${renderOutcome(p?.outcome)}</td>
+                      <td>${civLabel(p?.civilizationId)}</td>
+                      <td>${renderElo(p)}</td>
+                      <td>${formatDuration(m.durationSeconds)}</td>
+                      <td class="mono">${m.matchUuid}</td>
+                    </tr>
+                  `;
+            }).join('');
+        } catch (err) {
+            setStatus(`Error cargando partidas: ${err.message}`, 'err');
+        }
+    }
+
+    async function syncMatches() {
+        btnSync.disabled = true;
+        setStatus('Sincronizando con World\'s Edge...');
+        try {
+            const res = await fetch('/api/sync/matches', { method: 'POST' });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(data.message || `HTTP ${res.status}`);
+            }
+            setStatus(`Sincronización completada: ${data.processedCount ?? 0} partidas procesadas.`, 'ok');
+            await loadMatches();
+        } catch (err) {
+            setStatus(`Error al sincronizar: ${err.message}`, 'err');
+        } finally {
+            btnSync.disabled = false;
+        }
+    }
+
+    btnFilter.addEventListener('click', loadMatches);
+    mapFilter.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') loadMatches();
+    });
+    btnSync.addEventListener('click', syncMatches);
+
+    loadMatches();
+</script>
+</body>
+</html>
