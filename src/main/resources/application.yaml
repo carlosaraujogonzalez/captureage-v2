@@ -24,3 +24,12 @@ app:
     base-url: https://aoe-api.worldsedgelink.com
     profile-ids: "20717762" # sustituye por el profile_id real de Relic/AoE2
     fixed-delay-ms: 900000
+
+  captureage:
+    replay:
+      cache-dir: replays
+      parsed-dir: replays-parsed
+      savegame-dir:
+  # Plantillas opcionales (déjalas vacías si no tienes espejo propio o endpoint aprobado)
+      remote-url-template:
+      community-url-template:

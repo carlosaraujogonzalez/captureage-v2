@@ -1,4 +1,4 @@
-package com.cag.aoe2.captureagev2.web;
+package com.cag.aoe2.captureagev2.web.dto;
 
 import com.cag.aoe2.captureagev2.model.Match;
 import com.cag.aoe2.captureagev2.model.MatchMember;

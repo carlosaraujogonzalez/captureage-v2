@@ -98,7 +98,6 @@
             background: var(--panel);
             border: 1px solid var(--border);
             border-radius: 8px;
-            overflow-x: auto;
         }
 
         table {
@@ -126,6 +125,102 @@
 
         .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; color: var(--muted); }
         .empty { padding: 2rem; text-align: center; color: var(--muted); }
+        .btn-play {
+            background: #238636;
+            color: #fff;
+            border: none;
+            padding: 0.35rem 0.65rem;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-play:hover { background: #2ea043; }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1rem;
+        }
+        .modal-backdrop.open { display: flex; }
+
+        .replay-modal {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            width: 100%;
+            max-width: 820px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .replay-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.9rem 1.2rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .replay-header h2 { margin: 0; font-size: 1.05rem; color: var(--accent); }
+        .replay-body {
+            display: grid;
+            grid-template-columns: 1fr 220px;
+            gap: 1rem;
+            padding: 1rem 1.2rem;
+        }
+        @media (max-width: 700px) {
+            .replay-body { grid-template-columns: 1fr; }
+        }
+        #replayCanvas {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-height: 460px;
+            background: #0b1014;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            display: block;
+        }
+        .event-log {
+            background: #0f1318;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.6rem;
+            max-height: 460px;
+            overflow-y: auto;
+            font-size: 0.82rem;
+        }
+        .event-item {
+            padding: 0.3rem 0;
+            border-bottom: 1px solid #1e2630;
+            color: var(--muted);
+        }
+        .event-item strong { color: var(--text); }
+        .replay-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.9rem 1.2rem;
+            border-top: 1px solid var(--border);
+            background: #12171e;
+        }
+        #replaySeek { flex: 1; accent-color: var(--accent); }
+        .speed-select {
+            background: var(--panel);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            padding: 0.35rem 0.5rem;
+        }
+        .replay-badge {
+            font-size: 0.75rem;
+            color: var(--muted);
+            margin-left: 0.6rem;
+        }
     </style>
 </head>
 <body>
@@ -150,15 +245,52 @@
             <tr>
                 <th>Fecha</th>
                 <th>Mapa</th>
+                <th>Res</th>
+                <th>Civ</th>
+                <th>Elo</th>
                 <th>Duración</th>
-                <th>Parche</th>
                 <th>Match UUID</th>
+                <th>Ver</th>
             </tr>
             </thead>
             <tbody id="matchesBody">
-            <tr><td colspan="5" class="empty">Cargando partidas...</td></tr>
+            <tr>
+                <td colspan="8" class="empty">Cargando partidas...</td>
+            </tr>
             </tbody>
         </table>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="replayModal">
+    <div class="replay-modal">
+        <div class="replay-header">
+            <div>
+                <h2 id="replayTitle">Replay</h2>
+                <span class="replay-badge" id="replayBadge"></span>
+            </div>
+            <button class="secondary" id="btnCloseReplay">Cerrar</button>
+        </div>
+
+        <div class="replay-body">
+            <canvas id="replayCanvas" width="480" height="480"></canvas>
+            <div class="event-log" id="eventLog">
+                <div class="event-item">Sin eventos cargados todavía.</div>
+            </div>
+        </div>
+
+        <div class="replay-controls">
+            <button id="btnTogglePlay">▶ Play</button>
+            <span class="mono" id="replayTime">0:00</span>
+            <input type="range" id="replaySeek" min="0" max="100" value="0" />
+            <span class="mono" id="replayDuration">0:00</span>
+            <select id="replaySpeed" class="speed-select">
+                <option value="1">1x</option>
+                <option value="4" selected>4x</option>
+                <option value="16">16x</option>
+                <option value="32">32x</option>
+            </select>
+        </div>
     </div>
 </div>
 
@@ -211,12 +343,29 @@
         return '-';
     }
 
+    const PRIMARY_PROFILE_ID = 20717762;
+
+    function getPrimaryPlayer(match) {
+        const members = match.members || [];
+        return members.find(mem => mem.profileId === PRIMARY_PROFILE_ID) || members[0] || null;
+    }
+
     function renderElo(p) {
         if (!p || p.newRating == null) return '-';
-        const delta = p.ratingDelta ?? 0;
+        const delta = (p.oldRating != null && p.newRating != null)
+            ? p.newRating - p.oldRating
+            : 0;
         const sign = delta > 0 ? `+${delta}` : `${delta}`;
         const color = delta > 0 ? '#2ea043' : delta < 0 ? '#f85149' : '#8b949e';
         return `${p.oldRating ?? '?'} → <strong>${p.newRating}</strong> <span style="color:${color}">(${sign})</span>`;
+    }
+
+    function escapeAttr(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;')
+            .replace(/</g, '&lt;');
     }
 
     async function loadMatches() {
@@ -231,18 +380,19 @@
             const matches = await res.json();
 
             if (!matches.length) {
-                tbody.innerHTML = '<tr><td colspan="5" class="empty">No hay partidas para mostrar.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" class="empty">No hay partidas para mostrar.</td></tr>';
                 return;
             }
 
             tbody.innerHTML = matches.map(m => {
-                const p = m.primaryPlayer;
+                const p = getPrimaryPlayer(m);
                 const playersTooltip = (m.members || [])
                     .map(mem => `#${mem.profileId} (${civLabel(mem.civilizationId)} · ${mem.newRating ?? '-'})`)
                     .join(' vs ');
+                const safeUuid = escapeAttr(m.matchUuid);
 
                 return `
-                    <tr title="${playersTooltip}">
+                    <tr title="${escapeAttr(playersTooltip)}">
                       <td>${formatDate(m.playedAt)}</td>
                       <td><strong>${m.mapName ?? 'Unknown'}</strong></td>
                       <td>${renderOutcome(p?.outcome)}</td>
@@ -250,6 +400,7 @@
                       <td>${renderElo(p)}</td>
                       <td>${formatDuration(m.durationSeconds)}</td>
                       <td class="mono">${m.matchUuid}</td>
+                      <td><button class="btn-play" onclick="openReplay('${safeUuid}')">▶ Play</button></td>
                     </tr>
                   `;
             }).join('');
@@ -277,10 +428,167 @@
     }
 
     btnFilter.addEventListener('click', loadMatches);
+
     mapFilter.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') loadMatches();
     });
+
     btnSync.addEventListener('click', syncMatches);
+
+    const replayModal = document.getElementById('replayModal');
+    const replayTitle = document.getElementById('replayTitle');
+    const replayBadge = document.getElementById('replayBadge');
+    const replayCanvas = document.getElementById('replayCanvas');
+    const ctx = replayCanvas ? replayCanvas.getContext('2d') : null;
+    const eventLog = document.getElementById('eventLog');
+    const btnCloseReplay = document.getElementById('btnCloseReplay');
+    const btnTogglePlay = document.getElementById('btnTogglePlay');
+    const replaySeek = document.getElementById('replaySeek');
+    const replayTimeEl = document.getElementById('replayTime');
+    const replayDurationEl = document.getElementById('replayDuration');
+    const replaySpeed = document.getElementById('replaySpeed');
+
+    let replayData = null;
+    let currentTime = 0;
+    let isPlaying = false;
+    let lastFrameTs = null;
+    let rafId = null;
+
+    async function openReplay(matchUuid) {
+        stopLoop();
+        replayModal.classList.add('open');
+        replayTitle.textContent = `Cargando partida #${matchUuid}...`;
+        replayBadge.textContent = '';
+
+        try {
+            const res = await fetch(`/api/matches/${encodeURIComponent(matchUuid)}/replay-data`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            replayData = await res.json();
+
+            replayTitle.textContent = `${replayData.mapName} — #${replayData.matchUuid}`;
+            replayBadge.textContent = replayData.hasRealReplay
+                ? 'Replay .aoe2record parseado'
+                : 'Modo vista previa (falta vincular .aoe2record real)';
+
+            currentTime = 0;
+            replaySeek.max = replayData.durationSeconds || 1;
+            replaySeek.value = 0;
+            replayDurationEl.textContent = formatDuration(replayData.durationSeconds);
+
+            renderFrame();
+            isPlaying = true;
+            btnTogglePlay.textContent = '⏸ Pausa';
+            lastFrameTs = performance.now();
+            rafId = requestAnimationFrame(tick);
+        } catch (err) {
+            replayTitle.textContent = 'Error cargando replay';
+            eventLog.innerHTML = `<div class="event-item" style="color:#f85149">${err.message}</div>`;
+        }
+    }
+
+    function tick(now) {
+        if (!isPlaying || !replayData) return;
+        const dt = (now - lastFrameTs) / 1000;
+        lastFrameTs = now;
+
+        const speed = Number(replaySpeed.value) || 1;
+        currentTime += dt * speed;
+
+        if (currentTime >= replayData.durationSeconds) {
+            currentTime = replayData.durationSeconds;
+            isPlaying = false;
+            btnTogglePlay.textContent = '▶ Play';
+        }
+
+        replaySeek.value = Math.floor(currentTime);
+        renderFrame();
+
+        if (isPlaying) {
+            rafId = requestAnimationFrame(tick);
+        }
+    }
+
+    function renderFrame() {
+        if (!replayData || !ctx) return;
+        const w = replayCanvas.width;
+        const h = replayCanvas.height;
+        replayTimeEl.textContent = formatDuration(Math.floor(currentTime));
+
+        ctx.fillStyle = '#0e1712';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+        ctx.lineWidth = 1;
+        for (let i = 1; i < 8; i++) {
+            const p = (w / 8) * i;
+            ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, h); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(w, p); ctx.stroke();
+        }
+
+        const playersById = Object.fromEntries((replayData.players || []).map(p => [p.profileId, p]));
+        const events = (replayData.events || []).filter(e => e.t <= currentTime);
+
+        for (const ev of events) {
+            const px = ev.x * w;
+            const py = ev.y * h;
+            const color = playersById[ev.profileId]?.color || '#d4a017';
+            const ageFade = Math.max(0.25, 1 - (currentTime - ev.t) / 180);
+
+            ctx.globalAlpha = ageFade;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(px, py, ev.type === 'FIGHT' ? 7 : ev.type === 'BUILD' ? 5 : 3.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        if (!events.length) {
+            eventLog.innerHTML = replayData.hasRealReplay
+                ? '<div class="event-item">Avanza la línea de tiempo para ver acciones...</div>'
+                : '<div class="event-item"><strong>Sin .aoe2record vinculado.</strong><br/>El reproductor y el timeline ya funcionan con la duración real de la partida.</div>';
+        } else {
+            eventLog.innerHTML = events.slice(-18).reverse().map(ev => `
+              <div class="event-item">
+                <span class="mono">${formatDuration(ev.t)}</span> ·
+                <strong>${ev.type}</strong> ${ev.detail ?? ''}
+              </div>
+            `).join('');
+        }
+    }
+
+    function stopLoop() {
+        isPlaying = false;
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+    }
+
+    btnTogglePlay.addEventListener('click', () => {
+        if (!replayData) return;
+        if (currentTime >= replayData.durationSeconds) currentTime = 0;
+        isPlaying = !isPlaying;
+        btnTogglePlay.textContent = isPlaying ? '⏸ Pausa' : '▶ Play';
+        if (isPlaying) {
+            lastFrameTs = performance.now();
+            rafId = requestAnimationFrame(tick);
+        }
+    });
+
+    replaySeek.addEventListener('input', () => {
+        currentTime = Number(replaySeek.value);
+        renderFrame();
+    });
+
+    btnCloseReplay.addEventListener('click', () => {
+        stopLoop();
+        replayModal.classList.remove('open');
+    });
+
+    replayModal.addEventListener('click', (e) => {
+        if (e.target === replayModal) {
+            stopLoop();
+            replayModal.classList.remove('open');
+        }
+    });
 
     loadMatches();
 </script>
