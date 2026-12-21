@@ -14,6 +14,8 @@ También puedes abrir el archivo con doble clic. La primera compilación descarg
 
 ## Ver una repetición
 
+Para utilizar la nueva cámara isométrica y los controles de tiempo, consulta el [visor de partidas](visor-de-partidas.md). Pulsa **Abrir visor** para probar el ejemplo con estados o **Mapa táctico** para ver las órdenes de la grabación de Steam seleccionada.
+
 1. Elige un archivo de **Grabaciones locales** y pulsa **Play local**. Es el [mapa de órdenes](motor-de-repeticiones.md) de CaptureAgeV2.
 2. Pulsa **Actualizar** tras acabar una partida. La lista se actualiza también al volver a la ventana si la biblioteca de Steam está seleccionada y el reproductor está cerrado.
 3. Si no aparece la partida, pulsa **Elegir carpeta** y selecciona la carpeta de grabaciones. Para localizarla, en AoE2 DE abre un jugador, cargar partida y abrir carpeta de partidas guardadas. **Steam** vuelve a la detección automática.

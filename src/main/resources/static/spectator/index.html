@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visor de partidas · CaptureAge V2</title>
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+<header>
+    <a class="brand" href="../" aria-label="Volver a la biblioteca" id="home"><svg viewBox="0 0 34 36" width="31" aria-hidden="true"><path fill="currentColor" d="M2 3h6v5h5V1h8v7h5V3h6v13l-3 2v10L17 35 5 28V18l-3-2zm8 12v10l4 2V17l3-3 3 3v10l4-2V15l-7-6z" fill-rule="evenodd"/></svg>CaptureAge <em>V2</em></a>
+    <div id="title"></div>
+    <button id="open"><i data-icon="folder"></i><span>Abrir partida</span></button>
+    <input id="file" type="file" accept=".cav2,.aoe2record" hidden>
+    <button id="help" title="Guía y controles" aria-label="Guía y controles"><i data-icon="help"></i></button>
+    <button id="full" title="Pantalla completa" aria-label="Pantalla completa"><i data-icon="full"></i></button>
+</header>
+<main id="stage">
+    <canvas id="world" aria-label="Mapa isométrico de la partida. Arrastra para mover la cámara y usa la rueda para el zoom."></canvas>
+    <div id="score"></div>
+    <div id="mode"></div>
+    <div id="notice" role="status">Cargando la partida…</div>
+    <div class="map-tools">
+        <button id="zoomIn" aria-label="Acercar" title="Acercar"><i data-icon="plus"></i></button>
+        <button id="zoomOut" aria-label="Alejar" title="Alejar"><i data-icon="minus"></i></button>
+        <button id="overview" aria-label="Ver todo el mapa" title="Ver todo el mapa (M)"><i data-icon="map"></i></button>
+    </div>
+    <div id="miniPanel">
+        <canvas id="mini" width="480" height="240" aria-label="Minimapa. Pulsa para centrar la cámara"></canvas>
+        <div><strong id="mapName"></strong><span id="size"></span></div>
+    </div>
+    <button id="clip" title="Salir del resumen" hidden></button>
+    <div id="selection" hidden></div>
+    <div class="analysis">
+        <div id="panel" hidden>
+            <div class="heading"><strong id="panelTitle"></strong><button id="close" title="Cerrar panel" aria-label="Cerrar panel"><i data-icon="close"></i></button></div>
+            <button id="highlights" hidden></button>
+            <div id="moments"></div>
+            <div id="stats" hidden>
+                <select id="metric" aria-label="Métrica para el gráfico"></select>
+                <canvas width="620" height="250" id="plot" aria-label="Evolución por jugador. Pulsa para ir a un instante."></canvas>
+                <div id="rows"></div>
+            </div>
+        </div>
+        <div class="tabs">
+            <button id="events"><i data-icon="flag"></i>Momentos</button>
+            <button id="numbers"><i data-icon="graph"></i>Estadísticas</button>
+        </div>
+    </div>
+</main>
+<footer>
+    <div class="progress">
+        <time id="time">0:00</time>
+        <div id="rail"><div id="marks"></div><input id="seek" type="range" min="0" max="1" value="0" step="1" aria-label="Tiempo de partida"></div>
+        <time id="duration">0:00</time>
+    </div>
+    <div class="controls">
+        <div class="group">
+            <i data-icon="eye"></i><select id="vision" aria-label="Visión del mapa"></select>
+        </div>
+        <div class="group transport">
+            <button id="first" title="Inicio" aria-label="Inicio"><i data-icon="first"></i></button>
+            <button id="back" title="Retroceder 10 s (←)" aria-label="Retroceder 10 segundos"><i data-icon="back"></i></button>
+            <button id="play" aria-label="Reproducir" title="Reproducir o pausar (Espacio)"><i data-icon="play"></i></button>
+            <button id="forward" title="Avanzar 10 s (→)" aria-label="Avanzar 10 segundos"><i data-icon="forward"></i></button>
+            <button id="next" title="Siguiente momento" aria-label="Siguiente momento"><i data-icon="next"></i></button>
+        </div>
+        <div class="group rate">
+            <button id="reverse" aria-label="Invertir el tiempo" title="Invertir el tiempo (R)"><i data-icon="reverse"></i></button>
+            <select id="speed" aria-label="Velocidad del reloj de partida"></select>
+        </div>
+    </div>
+</footer>
+<dialog id="guide">
+    <h2>Controles de espectador</h2>
+    <p>Arrastra el mapa, amplía con la rueda o pulsa el minimapa. Elige un jugador en el marcador para centrar su base. Pulsa una unidad o un edificio para inspeccionarlo. En partidas con estados, haz doble clic en una unidad para seguirla. Arrastra para soltar la cámara.</p>
+    <p><b>Espacio</b> pausa o reproduce. <b>← →</b> salta 10 segundos. <b>R</b> invierte el tiempo. <b>M</b> muestra el mapa entero. <b>W A S D</b> mueve la cámara.</p>
+    <p id="provenance"></p>
+    <p>Abre archivos <b>.cav2</b> con estados o <b>.aoe2record</b> para consultar las órdenes. Ambos se leen en tu navegador. En <b>Momentos</b> puedes reproducir un resumen de combates o revisar las primeras órdenes de avance de edad.</p>
+    <div><button id="demo">Abrir final de ejemplo</button><button id="done">Cerrar</button></div>
+    <small>Ejemplo de SAGE · DOI 10.57967/hf/10202 · Datos numéricos CC0. Visor independiente sin afiliación con Microsoft, World’s Edge o CaptureAge.</small>
+</dialog>
+<script type="module" src="viewer.js"></script>
+</body>
+</html>

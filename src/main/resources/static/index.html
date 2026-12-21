@@ -162,6 +162,13 @@
         </div>
     </header>
 
+    <section class="card spectator-entry">
+        <div><strong>Visor de espectador</strong>
+            <p>Final de King of the Desert IV · Vinchester y TheViper · Datos reales de ejemplo</p>
+        </div>
+        <a id="openSpectator" href="spectator/index.html">Abrir visor →</a>
+    </section>
+
     <section class="card" id="library" aria-label="Grabaciones locales">
         <div class="controls">
             <strong>Grabaciones locales</strong>
@@ -171,6 +178,7 @@
             <select id="records" aria-label="Partida local" disabled><option>Sin carpeta seleccionada</option></select>
             <button id="refreshLocal" class="secondary" disabled>Actualizar</button>
             <button id="playLocal" disabled>▶ Play local</button>
+            <button id="tactical" class="secondary" hidden>Mapa táctico</button>
         </div>
         <p id="libraryStatus" role="status">Elige la carpeta savegame de AoE2 DE. Los archivos se leen en este navegador durante la sesión.</p>
     </section>
@@ -510,6 +518,7 @@
         if (!recordings.length) records.add(new Option('Sin grabaciones'));
         records.selectedIndex = Math.max(0, recordings.findIndex(f => f.id ? f.id === previous?.id : f.name === previous?.name));
         records.disabled = playLocal.disabled = !recordings.length;
+        document.getElementById('tactical').hidden = !usingSteam || !recordings.length;
         libraryStatus.textContent = recordings.length
             ? recordings.length + ' grabaciones · Ordenadas por última modificación · Solo en este dispositivo'
             : 'No hay archivos .aoe2record en esta carpeta.';
@@ -557,6 +566,12 @@
 
     loadMatches();
     if (location.hostname === '127.0.0.1' && new URLSearchParams(location.search).has('desktop')) {
+        document.getElementById('openSpectator').href='spectator/index.html?desktop=1';
+        document.getElementById('tactical').onclick=()=>{
+            const recording=recordings[records.selectedIndex];
+            if (usingSteam && recording?.id)
+                location.href='spectator/index.html?desktop=1&steam='+encodeURIComponent(recording.id);
+        };
         desktop = await import('./desktop.js');
         desktop.desktopControls();
         steam.onclick = readSteam;

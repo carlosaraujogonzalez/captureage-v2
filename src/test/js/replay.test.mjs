@@ -124,3 +124,18 @@ test('First order gap respects the local slot, duplicate requests and missing da
     data.events.push({ms:500,player:3,type:11});
     assert.equal(createTimeline(data).gaps.size,0);
 });
+
+test('Tactical viewer keeps orders separate from world state and restores camera and chart', async () => {
+    const {orderMatch} = await import('../../main/resources/static/spectator/orders.js');
+    const match = await orderMatch(new Blob([fixture()]), 'sample.aoe2record', 123456);
+    assert.equal(match.orders, true);
+    assert.equal(match.players[0].name, 'Jugador 2 · Tú');
+    assert.equal(match.moments[0].ms, 500);
+    assert.deepEqual(match.at(750).stats, [[2,2]]);
+    assert.deepEqual(match.at(500).stats, [[1,1]]);
+    assert.equal(match.at(500).camera.x, 0.25);
+    assert.equal(match.at(499).camera, undefined);
+    assert.deepEqual(match.at(499).stats, [[0,0]]);
+    assert.deepEqual(match.frames.at(-1), [750, [[2,2]]]);
+    assert.equal(match.at(750).objects.size, 1);
+});
