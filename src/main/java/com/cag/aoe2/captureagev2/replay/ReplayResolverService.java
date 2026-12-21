@@ -93,6 +93,7 @@ public class ReplayResolverService {
     }
 
     private Optional<Path> findInSavegame(Match match) {
+        long playedAtMillis = match.getPlayedAt().toEpochMilli();
         String dayPrefix = DateTimeFormatter.ofPattern("yyyy.MM.dd")
                 .withZone(ZoneOffset.UTC)
                 .format(match.getPlayedAt());
@@ -108,8 +109,7 @@ public class ReplayResolverService {
                                 && name.contains(dayPrefix)
                                 && (playerCount == 0 || name.endsWith(suffix));
                     })
-                    .min(Comparator.comparingLong(p -> Math.abs(p.toFile().lastModified() - match.getPlayedAt()
-                            .toEpochSecond(ZoneOffset.UTC) * 1000L)));
+                    .min(Comparator.comparingLong(p -> Math.abs(p.toFile().lastModified() - playedAtMillis)));
         } catch (Exception ignored) {
             return Optional.empty();
         }
