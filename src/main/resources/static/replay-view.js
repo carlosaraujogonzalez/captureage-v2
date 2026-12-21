@@ -1,3 +1,4 @@
+import {gameView} from './game-view.js';
 import {parseRecording, actions} from './recording.js';
 import {ages, createTimeline, clock} from './timeline.js';
 import {createMap, colors} from './replay-map.js';
@@ -121,7 +122,7 @@ function renderLog(events) {
 
 function render() {
     const frame = session.timeline.at(session.ms);
-    session.draw(frame, showStart.checked, showCamera.checked);
+    if (!gameView.visible()) session.draw(frame, showStart.checked, showCamera.checked);
     session.update(frame);
     seek.value = frame.ms;
     seek.setAttribute('aria-valuetext', clock(frame.ms));
@@ -155,6 +156,7 @@ function play() {
 }
 
 export async function openReplay(profile, matchUuid, file) {
+    gameView.reset();
     profileId = profile;
     pause();
     request?.abort();
@@ -174,7 +176,9 @@ export async function openReplay(profile, matchUuid, file) {
         const source = file || await fetch('/api/matches/'+encodeURIComponent(matchUuid)+'/replay/download', {signal});
         if (!file && !source.ok) throw Error('Grabación no disponible. Reintenta o abre un archivo local.');
         const approximate = !file && source.headers.get('X-Replay-Source') === 'savegame-local';
-        const recording = await parseRecording(await source.arrayBuffer(), profile);
+        const bytes = await source.arrayBuffer();
+        if (signal.aborted) return;
+        const recording = await parseRecording(bytes, profile);
         if (signal.aborted) return;
         if (approximate) byId('replayTitle').textContent = 'Coincidencia local aproximada · Confirma la partida';
         const timeline = createTimeline(recording);
@@ -190,6 +194,14 @@ export async function openReplay(profile, matchUuid, file) {
         byId('replayBadge').textContent = events.length+' de '+actionRecords+' registros interpretados' +
             (perspective >= 1 && perspective <= 8 ? ' · Cámara J'+perspective : '') +
             ' · Versión '+build + (showStart.disabled ? ' · Sin objetos iniciales' : '');
+        gameView.bind({
+            file, matchUuid, approximate, bytes, signal, pause, render, end:session.end,
+            adjust(ms) {
+                session.ms = ms;
+                lastTick = performance.now();
+                render();
+            }
+        });
         seek.max = session.end;
         byId('replayDuration').textContent = clock(session.end);
         render();
@@ -210,6 +222,10 @@ seek.onkeydown = event => {
     seek.oninput();
 };
 seek.oninput = () => {
+    if (gameView.seek(Number(seek.value))) {
+        seek.value = session.ms;
+        return;
+    }
     session.ms = Number(seek.value);
     lastTick = performance.now();
     render();
@@ -217,6 +233,7 @@ seek.oninput = () => {
 modal.onclick = event => {
     const marker = event.target.closest('button[data-ms]');
     if (session && marker) {
+        if (gameView.seek(Number(marker.dataset.ms))) return;
         pause();
         session.ms = Number(marker.dataset.ms);
         render();
@@ -230,6 +247,7 @@ localFile.onchange = () => {
 };
 byId('btnCloseReplay').onclick = () => modal.close();
 modal.onclose = () => {
+    gameView.reset();
     pause();
     request?.abort();
     session = null;

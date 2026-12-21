@@ -27,12 +27,15 @@ import java.util.UUID;
 class DesktopController {
     private static final Logger log = LoggerFactory.getLogger(DesktopController.class);
     private final SteamRecordings library;
+    private final ReplayInstaller installer;
     private final ReplayObservation observation;
     private final boolean openBrowser;
 
     DesktopController(@Value("${app.desktop.root}") String root,
+                      @Value("${app.captureage.replay.cache-dir:replays}") String cache,
                       @Value("${app.desktop.replay-port}") int port,
                       @Value("${app.desktop.open-browser}") boolean openBrowser) {
+        this.installer = new ReplayInstaller(Path.of(root), Path.of(cache));
         this.library = new SteamRecordings(Path.of(root));
         this.observation = new ReplayObservation(port);
         this.openBrowser = openBrowser;
@@ -75,6 +78,23 @@ class DesktopController {
     ResponseEntity<byte[]> recording(@PathVariable UUID id) throws IOException {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(library.read(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+    }
+
+    @GetMapping("/destinations")
+    ResponseEntity<List<ReplayInstaller.Destination>> destinations() throws IOException {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(installer.destinations());
+    }
+
+    @PostMapping("/destinations/{destination}/recordings/{matchId}")
+    ReplayInstaller.Result prepare(@PathVariable UUID destination, @PathVariable long matchId,
+                                   @RequestHeader("X-Recording-SHA256") String fingerprint) {
+        try {
+            return installer.prepare(destination, matchId, fingerprint);
+        } catch (java.nio.file.FileAlreadyExistsException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        } catch (IOException ex) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT);
+        }
     }
 
     @PostMapping("/observation")

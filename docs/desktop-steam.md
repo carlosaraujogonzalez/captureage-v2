@@ -26,6 +26,26 @@ Si tienes otra ubicación, puedes establecer `APP_DESKTOP_ROOT` para esa sesión
 
 La lectura automática pasa por el servidor Java de tu equipo. La selección manual usa el navegador. Ambas evitan enviar tus grabaciones a servidores externos. **Sincronizar** consulta el historial en línea. El modo web ordinario sigue disponible con `.\mvnw.cmd spring-boot:run` y no incluye estas rutas de escritorio.
 
+## Ver la ventana del juego junto a las órdenes
+
+1. Abre una partida en **Play local** o en **Play** del historial y pulsa **Ver con AoE2 DE**. Para empezar, usa una partida reciente.
+2. Si el archivo ya está en la biblioteca de Steam, anota el nombre mostrado. Para una descarga exacta del historial, selecciona el perfil de Steam y pulsa **Guardar copia en savegame**. La aplicación comprueba el contenido antes de copiarlo como `CaptureAgeV2-<partida>.aoe2record`. Conserva cualquier archivo anterior. Una coincidencia aproximada requiere abrir la grabación correcta desde **Play local**.
+3. Pulsa **Iniciar AoE2 DE en Steam** o vuelve al juego si está abierto. En **Un jugador**, busca la grabación en **Repeticiones** y cárgala. Steam inicia el juego y tú eliges el archivo. Si acabas de copiarlo, puede ser necesario volver al menú principal para que aparezca. Las grabaciones de versiones antiguas pueden fallar. Consulta la [guía de Age of Empires](https://support.ageofempires.com/hc/en-us/articles/34920298779540-Downloading-Replay-Files-through-the-Age-of-Empires-Stats-page).
+4. Vuelve al navegador, pulsa **Elegir ventana del juego** y selecciona la ventana de AoE2 DE. Usa Chrome o Edge de escritorio. Si ves una imagen negra, cambia el juego a modo ventana y mantenlo sin minimizar. Comprueba que has elegido la partida y la ventana correctas. El navegador permite elegir otras ventanas.
+5. Escribe el tiempo del juego en minutos y segundos, por ejemplo `11:09`, y pulsa **Ajustar análisis**. Elige la velocidad del análisis y pulsa **Play**. La cámara, la pausa y la velocidad del juego se controlan en AoE2 DE. Vuelve a ajustar el reloj si se desfasa.
+
+La vista es local y sin audio. **Dejar de mostrar**, **Volver al mapa** y cerrar el reproductor terminan la captura de la ventana. No cierran el juego.
+
+## Guardar un vídeo para verlo sin ejecutar AoE2 DE
+
+Con la ventana visible, pulsa **Grabar vídeo local** y elige un nombre nuevo para el MP4. Cuando veas el indicador de grabación, reproduce la parte que te interese. Se guarda todo lo visible en esa ventana, incluida cualquier información que aparezca en ella. Para una mejor sincronización mantén una velocidad constante. Pulsa **Detener y guardar** y espera al aviso de guardado antes de cerrar la pestaña.
+
+El navegador escribe el vídeo directamente en el archivo elegido, sin enviarlo al servidor. Reserva unos 2 GB por hora a 4 Mbit/s. El botón requiere un navegador con selector de guardado y codificación MP4. La copia conserva la perspectiva que grabaste. Para mover la cámara libremente vuelve a abrir la partida en el juego.
+
+Al pulsar **Play** de nuevo sobre la misma grabación en la misma pestaña, se abre el vídeo recién guardado. Tras recargar la página o reiniciar la aplicación, abre la partida y pulsa **Ver con AoE2 DE → Abrir vídeo guardado**. Selecciona el MP4 correspondiente. El navegador no conserva permisos para abrir archivos automáticamente entre sesiones.
+
+Usa los controles del vídeo para reproducirlo. Elige el **Ritmo al grabar** y ajusta el análisis al reloj visible en la imagen. Puedes pulsar una orden para pausar y saltar a su posición estimada en el vídeo. El cálculo usa un ritmo constante desde el último ajuste. Si el juego estuvo en pausa o cambió de ritmo, vuelve a alinear los relojes.
+
 ## Ficha de CaptureAge
 
 Si ya tienes una grabación .caderec, pulsa **Consultar ficha .caderec**. El navegador consulta el directorio ZIP y la entrada metadata.json para mostrar mapa, duración y nombres. El resto de la simulación queda fuera del lector. Solo se admiten fichas compatibles, sin cifrar, de hasta 256 KiB y con directorio ZIP convencional de hasta 256 KiB. La reproducción completa de .caderec corresponde a CaptureAge. Su [documentación](https://captureage.com/cade/docs/cade-latest/caderecs) explica cómo crearlas con Pro. No conviertas una extensión a otra cambiando el nombre.
@@ -44,7 +64,7 @@ El resultado resume versiones, número de fotogramas, valores inicial y final de
 
 ```powershell
 .\mvnw.cmd -Pdesktop clean test
-node --test src/test/js/replay.test.mjs src/test/js/caderec.test.mjs
+node --test src/test/js/replay.test.mjs src/test/js/caderec.test.mjs src/test/js/local-video.test.mjs
 ```
 
 El perfil Maven desktop añade las fuentes y dependencias locales con salida en target/desktop. El perfil Spring desktop activa el controlador local. El lanzador habilita los dos. En pruebas se usaron directorios temporales, una grabación de Arena, el directorio y los metadatos de un [ejemplo público SAGE](https://huggingface.co/datasets/Siewart/sage) y un servidor gRPC simulado. Las pruebas no requieren instalar el juego. La apertura automática del navegador en Windows y el protocolo frente a AoE2 DE real requieren validación en ese entorno.

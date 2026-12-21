@@ -23,6 +23,7 @@ export async function steamFiles() {
     else if (!report.textContent) report.textContent = 'Solo para una repetición terminada y abierta en el juego.';
     return recordings.map(entry => ({
         id:entry.id,
+        steamName:entry.name,
         name:'Steam · '+entry.profile+' · '+entry.name,
         lastModified:entry.modified,
         size:entry.size,

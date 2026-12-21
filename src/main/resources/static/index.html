@@ -220,6 +220,7 @@
             <h2 id="replayTitle">Partida</h2>
             <div id="replayBadge" role="status"></div>
         </div>
+        <button id="gameMode" aria-controls="gamePanel" aria-expanded="false" hidden>Ver con AoE2 DE</button>
         <button class="secondary" id="openLocal">Abrir .aoe2record</button>
         <input id="localFile" type="file" accept=".aoe2record" hidden>
         <button class="secondary" id="btnCloseReplay" autofocus>Cerrar</button>
@@ -236,6 +237,40 @@
                 <span title="Solicitudes acumuladas, incluso si se cancelaron">□ Construir</span><span>○ Destino</span><span>⌖ Cámara</span>
                 <span class="gold">◆ Oro</span><span>◆ Piedra</span><span class="relic">✦ Reliquia</span>
             </div>
+        </section>
+        <section id="gamePanel" hidden aria-label="Repetición en el juego">
+            <div id="gameSetup">
+                <h3>1 · Prepara la repetición</h3>
+                <p id="fileStatus" role="status"></p>
+                <strong id="gameFilename"></strong>
+                <div id="prepareTools" hidden>
+                    <select id="steamDestination" aria-label="Perfil de Steam"></select>
+                    <button id="prepareReplay">Guardar copia en savegame</button>
+                </div>
+                <h3>2 · Cárgala en el juego</h3>
+                <p>En Un jugador, busca el archivo indicado en Repeticiones y cárgalo. Si ya tienes abierto AoE2 DE, ve directamente al menú.</p>
+                <a class="steam-link" href="steam://rungameid/813780">Iniciar AoE2 DE en Steam ↗</a>
+                <h3>3 · Muestra la ventana aquí</h3>
+                <p>Selecciona la ventana del juego y déjala sin minimizar. La vista es local y sin audio. Solo se graba si pulsas «Grabar vídeo local».</p>
+            </div>
+            <video id="gameVideo" autoplay muted playsinline disablepictureinpicture hidden></video>
+            <div class="game-tools">
+                <button id="pickGame">Elegir ventana del juego</button>
+                <button id="openVideo" class="secondary">Abrir vídeo guardado</button>
+                <input id="videoFile" type="file" accept="video/mp4,video/webm" hidden>
+                <button id="saveVideo" hidden>Grabar vídeo local</button>
+                <button id="stopGameView" class="secondary" hidden>Dejar de mostrar</button>
+                <button id="expandGame" class="secondary" hidden>Pantalla completa</button>
+            </div>
+            <p id="gameStatus" role="status"></p>
+            <p id="recordStatus" role="status" hidden></p>
+            <div id="gameAlign" hidden>
+                <label for="gameTime">Reloj visible del juego</label>
+                <input id="gameTime" placeholder="mm:ss" maxlength="8" inputmode="text">
+                <button class="secondary" id="alignTime">Ajustar análisis</button>
+            </div>
+            <p class="independent" id="liveHint">Los controles de abajo solo mueven el análisis. La partida se controla en AoE2 DE.</p>
+            <p class="independent" id="savedHint" hidden>Usa los controles del vídeo. Elige abajo el ritmo del juego al grabar y ajusta el reloj tras cada pausa o cambio de ritmo. Los tiempos de las órdenes son exactos, la posición del vídeo es aproximada.</p>
         </section>
         <aside>
             <section id="comparison" hidden>
@@ -254,8 +289,10 @@
         <span class="mono" id="replayTime">0:00</span>
         <input type="range" id="replaySeek" min="0" max="100" step="1" value="0" aria-label="Tiempo de juego" title="Flechas izquierda y derecha para saltar cinco segundos">
         <span class="mono" id="replayDuration">0:00</span>
+        <label id="rateLabel" for="replaySpeed" hidden>Ritmo al grabar</label>
         <select id="replaySpeed" aria-label="Velocidad">
             <option value="1">1×</option>
+            <option value="1.7">1,7×</option>
             <option value="4" selected>4×</option>
             <option value="16">16×</option>
             <option value="32">32×</option>
