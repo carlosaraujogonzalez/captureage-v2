@@ -116,6 +116,7 @@ public class MatchController {
         return replayResolverService.resolve(match)
                 .map(res -> ResponseEntity.ok()
                         .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                        .header("X-Replay-Source", res.source())
                         .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + matchUuid + ".aoe2record\"")
                         .body((Resource) new FileSystemResource(res.file())))
                 .orElseGet(() -> ResponseEntity.notFound().build());
