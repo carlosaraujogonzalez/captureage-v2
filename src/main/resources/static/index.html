@@ -221,6 +221,10 @@
             color: var(--muted);
             margin-left: 0.6rem;
         }
+        #library { padding: 1rem; margin-bottom: 1rem; }
+        #library select { min-width: 0; max-width: 100%; flex: 1; background: var(--panel); color: inherit; padding: .5rem; }
+        #library p { margin: .5rem 0 0; color: var(--muted); font-size: .88rem; }
+        #library .controls { flex-wrap: wrap; }
     </style>
 </head>
 <body>
@@ -236,6 +240,18 @@
             <button id="btnSync">Sincronizar</button>
         </div>
     </header>
+
+    <section class="card" id="library" aria-label="Grabaciones locales">
+        <div class="controls">
+            <strong>Grabaciones locales</strong>
+            <button id="folder" class="secondary">Elegir carpeta</button>
+            <input id="folderFiles" type="file" webkitdirectory multiple hidden>
+            <select id="records" aria-label="Partida local" disabled><option>Sin carpeta seleccionada</option></select>
+            <button id="refreshLocal" class="secondary" disabled>Actualizar</button>
+            <button id="playLocal" disabled>▶ Play local</button>
+        </div>
+        <p id="libraryStatus" role="status">Elige la carpeta savegame de AoE2 DE. Los archivos se leen en este navegador durante la sesión.</p>
+    </section>
 
     <div id="status" class="status"></div>
 
@@ -475,6 +491,62 @@
             g.fillRect(i%size,Math.floor(i/size),1,1);
         });
     }
+
+    const chooseFolder = document.getElementById('folder');
+    const folderFiles = document.getElementById('folderFiles');
+    const records = document.getElementById('records');
+    const refreshLocal = document.getElementById('refreshLocal');
+    const playLocal = document.getElementById('playLocal');
+    const libraryStatus = document.getElementById('libraryStatus');
+    let directory, recordings = [];
+
+    function listRecordings(files) {
+        const previous = recordings[records.selectedIndex]?.name;
+        recordings = files.filter(f => /\.aoe2record$/i.test(f.name) && f.size > 0)
+            .sort((a,b) => b.lastModified - a.lastModified);
+        records.replaceChildren();
+        recordings.forEach((f,i) => records.add(new Option(
+            formatDate(f.lastModified) + ' · ' + f.name, String(i))));
+        if (!recordings.length) records.add(new Option('Sin grabaciones'));
+        records.selectedIndex = Math.max(0, recordings.findIndex(f => f.name === previous));
+        records.disabled = playLocal.disabled = !recordings.length;
+        libraryStatus.textContent = recordings.length
+            ? recordings.length + ' grabaciones · Ordenadas por última modificación · Solo en este dispositivo'
+            : 'No hay archivos .aoe2record en esta carpeta.';
+    }
+
+    async function readDirectory(choose) {
+        chooseFolder.disabled = refreshLocal.disabled = true;
+        const before = libraryStatus.textContent;
+        try {
+            const handle = choose ? await window.showDirectoryPicker({mode:'read'}) : directory;
+            libraryStatus.textContent = 'Leyendo la carpeta…';
+            const files = [];
+            for await (const entry of handle.values()) {
+                if (entry.kind === 'file' && /\.aoe2record$/i.test(entry.name))
+                    files.push(await entry.getFile());
+            }
+            directory = handle;
+            listRecordings(files);
+        } catch (error) {
+            libraryStatus.textContent = error.name === 'AbortError' ? before :
+                'No se pudo leer la carpeta. Vuelve a elegirla y comprueba los permisos.';
+        } finally {
+            chooseFolder.disabled = false;
+            refreshLocal.disabled = !directory;
+        }
+    }
+
+    chooseFolder.onclick = () => window.showDirectoryPicker ? readDirectory(true) : folderFiles.click();
+    folderFiles.onchange = () => {
+        if (folderFiles.files.length) {
+            listRecordings(Array.from(folderFiles.files));
+            refreshLocal.disabled = false;
+        }
+        folderFiles.value = '';
+    };
+    refreshLocal.onclick = () => directory ? readDirectory(false) : folderFiles.click();
+    playLocal.onclick = () => openReplay(null, recordings[records.selectedIndex]);
 
     const localFile = document.getElementById('localFile');
     document.getElementById('openLocal').onclick = () => localFile.click();
