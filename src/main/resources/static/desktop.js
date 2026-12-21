@@ -1,4 +1,5 @@
 import {readCard} from './caderec.js';
+import {configureEngine} from './replay-engine.js';
 import {clock} from './timeline.js';
 
 const headers = {'X-CaptureAge-Desktop':'1'};
@@ -18,6 +19,7 @@ export async function steamFiles() {
     const result = await fetch('/api/desktop/recordings',{headers,cache:'no-store'});
     if (!result.ok) throw Error('Biblioteca no disponible');
     const {recordings,observationEnabled} = await result.json();
+    configureEngine(observationEnabled);
     read.hidden = !observationEnabled;
     if (!observationEnabled) report.textContent = messages.disabled;
     else if (!report.textContent) report.textContent = 'Solo para una repetición terminada y abierta en el juego.';

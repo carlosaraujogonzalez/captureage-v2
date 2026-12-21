@@ -66,7 +66,7 @@ class DesktopTests {
                             return;
                         }
                         var sample = Sample.newBuilder().setClock(120)
-                                .addNotifications(Notification.newBuilder().setTrade(Presence.getDefaultInstance()))
+                                .addNotifications(Notification.newBuilder().setTrade(Market.getDefaultInstance()))
                                 .addNotifications(Notification.getDefaultInstance());
                         response.onNext(Batch.newBuilder().addSamples(sample)
                                 .addSamples(Sample.newBuilder().setClock(200)).build());

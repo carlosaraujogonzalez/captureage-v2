@@ -56,7 +56,24 @@ Usa los controles del vídeo para reproducirlo. Elige el **Ritmo al grabar** y a
 
 Si ya tienes una grabación .caderec, pulsa **Consultar ficha .caderec**. El navegador consulta el directorio ZIP y la entrada metadata.json para mostrar mapa, duración y nombres. El resto de la simulación queda fuera del lector. Solo se admiten fichas compatibles, sin cifrar, de hasta 256 KiB y con directorio ZIP convencional de hasta 256 KiB. La reproducción completa de .caderec corresponde a CaptureAge. Su [documentación](https://captureage.com/cade/docs/cade-latest/caderecs) explica cómo crearlas con Pro. No conviertas una extensión a otra cambiando el nombre.
 
-## Prueba opcional de estados del juego
+## Control del motor de repeticiones en la rama experimental
+
+El objetivo es poder ver una partida terminada desde CaptureAgeV2 con cámara, tiempo y estadísticas propios. Esta prueba evalúa la comunicación con el motor, sin depender de la ventana ni del lector del reloj. Todavía no dibuja el mundo ni permite rebobinar o acelerar.
+
+Hace falta un servicio local compatible con [CadeRemote](https://librematch.github.io/wiki/grpc/main.html) y autorizado para aplicaciones de terceros. La descripción de LibreMatch es comunitaria. No hemos verificado que la instalación normal de Steam exponga este servicio a CaptureAgeV2. La ejecución simultánea de AoE2 DE y CaptureAge tampoco demuestra ese acceso. Si no dispones de un puerto de repetición facilitado por el proveedor, deja la configuración sin cambios. No hay un puerto predeterminado que debas probar.
+
+1. Solo si dispones de esa conexión, configura `CAPTUREAGE_REPLAY_PORT` con el puerto indicado, inicia el escritorio y abre una repetición terminada en el motor. El puerto HTTP del navegador es independiente.
+2. En **Motor de repeticiones**, pulsa **Conectar a la repetición abierta**. Comprueba que aumenta el reloj y que hay fotogramas con cambios. La interfaz interpreta las marcas de tiempo como milisegundos y muestra el valor recibido para contrastarlo con el motor. Esta prueba controla la sesión activa. No vincula la sesión a una fila del historial.
+3. Pulsa **Pausar** y verifica que se detienen el reloj de la partida y el del panel. Pulsa **Reanudar** y comprueba que vuelven a avanzar. El panel indica si el motor aceptó la orden. El cambio de estado debe comprobarse también en el juego. **Ver jugador** solicita una perspectiva entre J1 y J8 y comprueba el identificador de respuesta.
+4. Pulsa **Desconectar** para cerrar el flujo. Si habías pausado, tendrás que reanudar desde el motor o volver a conectar cuando se esté reproduciendo.
+
+El servidor escucha en la dirección local configurada para escritorio. El cliente de repeticiones conecta únicamente a `127.0.0.1` en el puerto indicado, sin TLS ni búsqueda de procesos o puertos. Los controles requieren datos de la misma sesión. El programa cierra la conexión si el reloj retrocede, termina el flujo, falta el primer fotograma o el navegador deja de consultar la sesión durante 90 segundos.
+
+Las cifras solo cuentan eventos observados desde la conexión. Un evento de eliminación puede incluir cualquier entidad. Las cantidades de mercado y tributos cuentan operaciones y no miden recursos ni bajas militares. El servidor descarta el contenido de cada cambio después de contar los fotogramas con datos normales o inversos. Para implementar cámara libre y saltos de tiempo hacen falta el estado inicial, cambios interpretables y puntos de restauración. El recuento de fotogramas por sí solo no garantiza estos datos.
+
+Las pruebas Java usan un servicio gRPC local simulado y verifican conexión, pausa, reanudación, perspectiva, permisos, desconexión y reinicios del reloj. No requieren una instalación del juego. La validación pendiente consiste en repetir los pasos anteriores con una fuente real y autorizada.
+
+## Muestra breve de estados del juego
 
 El cliente gRPC es experimental y está desactivado por defecto. La [descripción de LibreMatch](https://librematch.github.io/wiki/grpc/main.html) es comunitaria. No hemos verificado la disponibilidad de esta interfaz en la instalación de Windows del usuario. La instalación de CaptureAge por sí sola no indica que exista un servicio accesible para aplicaciones de terceros.
 

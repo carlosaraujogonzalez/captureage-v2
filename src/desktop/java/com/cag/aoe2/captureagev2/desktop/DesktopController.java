@@ -29,6 +29,7 @@ class DesktopController {
     private final SteamRecordings library;
     private final ReplayInstaller installer;
     private final ReplayObservation observation;
+    private final ReplayEngine engine;
     private final boolean openBrowser;
 
     DesktopController(@Value("${app.desktop.root}") String root,
@@ -38,6 +39,7 @@ class DesktopController {
         this.installer = new ReplayInstaller(Path.of(root), Path.of(cache));
         this.library = new SteamRecordings(Path.of(root));
         this.observation = new ReplayObservation(port);
+        this.engine = new ReplayEngine(port);
         this.openBrowser = openBrowser;
     }
 
@@ -100,5 +102,32 @@ class DesktopController {
     @PostMapping("/observation")
     ResponseEntity<ReplayObservation.Report> observe() {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(observation.read());
+    }
+
+    @PostMapping("/engine")
+    ReplayEngine.View openReplayEngine() {
+        return engine.open();
+    }
+
+    @GetMapping("/engine/{id}")
+    ResponseEntity<ReplayEngine.View> replayEngine(@PathVariable UUID id) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(engine.read(id));
+    }
+
+    @PostMapping("/engine/{id}/{action}")
+    ReplayEngine.Result replayCommand(@PathVariable UUID id, @PathVariable ReplayEngine.Action action,
+                                      @RequestParam(required=false) Integer player) {
+        return engine.control(id,action,player);
+    }
+
+    @DeleteMapping("/engine/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void disconnectEngine(@PathVariable UUID id) {
+        engine.disconnect(id);
+    }
+
+    @jakarta.annotation.PreDestroy
+    void closeEngine() {
+        engine.close();
     }
 }

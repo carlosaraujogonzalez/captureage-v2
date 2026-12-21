@@ -12,6 +12,17 @@
 }
 #replayModal::backdrop { background: #060b10dd; }
 body:has(#replayModal[open]) { overflow: hidden; }
+#engine { padding: 1rem; margin-bottom: 1rem; }
+#engine h2 { font-size: 1rem; margin: 0 auto 0 0; }
+#engine h2 small { margin-left: .5rem; color: var(--accent); font-weight: normal; }
+#engine h3 { font-size: .9rem; margin-top: 1rem; }
+#engine p { color: #b6c4d6; font-size: .88rem; line-height: 1.45; margin-top: .6rem; }
+#engineData { border-top: 1px solid var(--border); margin-top: .8rem; padding-top: .8rem; }
+#engineTick { color: #ebc364; font: bold 1.25rem ui-monospace, monospace; margin-right: .4rem; }
+.engine-row { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+.engine-table { overflow: auto; margin: .4rem 0; }
+#engine :is(th,td) { padding: .5rem; font-size: .82rem; }
+#enginePlayer { padding: .5rem; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 6px; }
 .replay-header, .replay-controls, .map-options, .map-key, #activity {
     display: flex;
     align-items: center;

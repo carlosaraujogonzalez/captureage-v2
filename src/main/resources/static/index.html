@@ -175,6 +175,34 @@
         <p id="libraryStatus" role="status">Elige la carpeta savegame de AoE2 DE. Los archivos se leen en este navegador durante la sesión.</p>
     </section>
 
+    <section class="card" id="engine" hidden aria-labelledby="engineHeading">
+        <div class="engine-row">
+            <h2 id="engineHeading">Motor de repeticiones <small>Prueba de conexión</small></h2>
+            <button id="engineConnect" hidden>Conectar a la repetición abierta</button>
+            <button class="secondary" id="engineStop" hidden>Desconectar</button>
+        </div>
+        <p id="engineStatus" role="status">No hay servicio de repetición configurado. Instalar el juego o CaptureAge no garantiza acceso a este servicio.</p>
+        <div id="engineData" hidden>
+            <div class="engine-row">
+                <strong id="engineTick">—</strong>
+                <button data-engine="PAUSE" disabled>Pausar</button>
+                <button data-engine="RESUME" disabled>Reanudar</button>
+                <select id="enginePlayer" aria-label="Perspectiva"></select>
+                <button class="secondary" data-engine="PERSPECTIVE" disabled>Ver jugador</button>
+            </div>
+            <p id="engineReply" role="status"></p>
+            <h3>Eventos desde la conexión</h3>
+            <p id="engineTotals"></p>
+            <div class="engine-table">
+                <table>
+                    <thead><tr><th>Jugador</th><th>Operaciones de mercado</th><th>Tributos enviados</th><th>Tributos recibidos</th></tr></thead>
+                    <tbody id="enginePlayers"></tbody>
+                </table>
+            </div>
+            <p id="engineStream"></p>
+        </div>
+    </section>
+
     <section class="card" id="desktopTools" hidden>
         <div class="controls">
             <strong>CaptureAge original</strong>
