@@ -269,6 +269,8 @@
                 <h2 id="replayTitle">Replay</h2>
                 <span class="replay-badge" id="replayBadge"></span>
             </div>
+            <button class="secondary" id="openLocal">Abrir .aoe2record</button>
+            <input id="localFile" type="file" accept=".aoe2record" hidden>
             <button class="secondary" id="btnCloseReplay">Cerrar</button>
         </div>
 
@@ -294,6 +296,7 @@
     </div>
 </div>
 
+<script src="/recording.js"></script>
 <script>
     const tbody = document.getElementById('matchesBody');
     const statusEl = document.getElementById('status');
@@ -454,26 +457,60 @@
     let lastFrameTs = null;
     let rafId = null;
 
-    async function openReplay(matchUuid) {
+    let pending;
+    const terrain = document.createElement('canvas');
+    const colors = ['','#67afff','#ff7066','#6fe38b','#ffe85c','#4ee5eb','#ee83ec','#ccc','#ffac58'];
+    const actions = {0:'Orden',3:'Movimiento',11:'Rendición',101:'Investigación',102:'Construcción',129:'Producción'};
+    const buildings = {70:'Casa',109:'Centro urbano',50:'Granja',12:'Cuartel',87:'Galería de tiro',101:'Establo',82:'Castillo',562:'Campamento maderero',584:'Campamento minero',68:'Molino'};
+    const tech = {101:'Edad Feudal',102:'Edad de los Castillos',103:'Edad Imperial'};
+    const units = {83:'Aldeano',74:'Milicia',4:'Arquero',38:'Caballero',448:'Explorador'};
+
+    function drawTerrain({tiles,size}) {
+        terrain.width = terrain.height = size;
+        const g = terrain.getContext('2d');
+        tiles.forEach((id,i) => {
+            g.fillStyle = [1,4,15,22,23,28].includes(id) ? '#346f91'
+                : [10,12,13,20,21].includes(id) ? '#254637'
+                : ['#627543','#5c7046','#7f794d','#657e48','#52653c','#7e8558'][id%6];
+            g.fillRect(i%size,Math.floor(i/size),1,1);
+        });
+    }
+
+    const localFile = document.getElementById('localFile');
+    document.getElementById('openLocal').onclick = () => localFile.click();
+    localFile.onchange = () => {
+        if (localFile.files[0]) openReplay(null, localFile.files[0]);
+        localFile.value = '';
+    };
+
+    async function openReplay(matchUuid, file) {
         stopLoop();
+        pending?.abort();
+        const request = pending = new AbortController();
+        replayData = null;
         replayModal.classList.add('open');
-        replayTitle.textContent = `Cargando partida #${matchUuid}...`;
-        replayBadge.textContent = '';
-
+        replayTitle.textContent = file ? file.name : 'Partida #' + matchUuid;
+        replayBadge.textContent = 'Buscando la grabación…';
+        eventLog.textContent = '';
+        ctx.clearRect(0,0,replayCanvas.width,replayCanvas.height);
+        btnTogglePlay.disabled = replaySeek.disabled = true;
+        replayTimeEl.textContent = replayDurationEl.textContent = '0:00';
+        replaySeek.value = 0;
         try {
-            const res = await fetch(`/api/matches/${encodeURIComponent(matchUuid)}/replay-data`);
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            replayData = await res.json();
-
-            replayTitle.textContent = `${replayData.mapName} — #${replayData.matchUuid}`;
-            replayBadge.textContent = replayData.hasRealReplay
-                ? 'Replay .aoe2record parseado'
-                : 'Modo vista previa (falta vincular .aoe2record real)';
-
+            if (file && file.size > 64*1024*1024) throw Error('Archivo demasiado grande.');
+            const res = file || await fetch('/api/matches/'+encodeURIComponent(matchUuid)+'/replay/download', {signal:request.signal});
+            if (!file && !res.ok) throw Error('Grabación no disponible. Reintenta o abre un archivo local.');
+            const recording = await parseRecording(await res.arrayBuffer(), PRIMARY_PROFILE_ID);
+            if (request.signal.aborted) return;
+            replayData = recording;
+            drawTerrain(recording);
+            btnTogglePlay.disabled = replaySeek.disabled = false;
+            replayBadge.textContent = 'Mapa de órdenes · '+recording.events.length+' acciones · □ Construir · ○ Orden'+
+                (recording.own ? ' · Tú eres J'+recording.own : '');
             currentTime = 0;
-            replaySeek.max = replayData.durationSeconds || 1;
+            replaySeek.max = Math.ceil(replayData.durationSeconds);
             replaySeek.value = 0;
-            replayDurationEl.textContent = formatDuration(replayData.durationSeconds);
+            replayDurationEl.textContent = formatDuration(Math.floor(replayData.durationSeconds));
 
             renderFrame();
             isPlaying = true;
@@ -481,8 +518,9 @@
             lastFrameTs = performance.now();
             rafId = requestAnimationFrame(tick);
         } catch (err) {
-            replayTitle.textContent = 'Error cargando replay';
-            eventLog.innerHTML = `<div class="event-item" style="color:#f85149">${err.message}</div>`;
+            if (request.signal.aborted) return;
+            replayBadge.textContent = 'No se pudo reproducir';
+            eventLog.textContent = err.message;
         }
     }
 
@@ -500,7 +538,7 @@
             btnTogglePlay.textContent = '▶ Play';
         }
 
-        replaySeek.value = Math.floor(currentTime);
+        replaySeek.value = isPlaying ? Math.floor(currentTime) : replaySeek.max;
         renderFrame();
 
         if (isPlaying) {
@@ -512,51 +550,42 @@
         if (!replayData || !ctx) return;
         const w = replayCanvas.width;
         const h = replayCanvas.height;
-        replayTimeEl.textContent = formatDuration(Math.floor(currentTime));
-
-        ctx.fillStyle = '#0e1712';
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.strokeStyle = 'rgba(255,255,255,0.04)';
-        ctx.lineWidth = 1;
-        for (let i = 1; i < 8; i++) {
-            const p = (w / 8) * i;
-            ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, h); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(w, p); ctx.stroke();
-        }
-
-        const playersById = Object.fromEntries((replayData.players || []).map(p => [p.profileId, p]));
-        const events = (replayData.events || []).filter(e => e.t <= currentTime);
-
-        for (const ev of events) {
-            const px = ev.x * w;
-            const py = ev.y * h;
-            const color = playersById[ev.profileId]?.color || '#d4a017';
-            const ageFade = Math.max(0.25, 1 - (currentTime - ev.t) / 180);
-
-            ctx.globalAlpha = ageFade;
-            ctx.fillStyle = color;
+        replayTimeEl.textContent = currentTime < 1 ? '0:00' : formatDuration(Math.floor(currentTime));
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(terrain,0,0,w,h);
+        let count = 0;
+        for (const e of replayData.events) {
+            if (e.t > currentTime) break;
+            count++;
+            const age = currentTime-e.t;
+            if (e.x == null || (age > 8 && e.type !== 102)) continue;
+            const x=e.x*w, y=e.y*h;
+            ctx.fillStyle = colors[e.player];
+            ctx.strokeStyle = '#101925';
+            ctx.globalAlpha = e.type===102 ? 0.9 : 1-age/8;
             ctx.beginPath();
-            ctx.arc(px, py, ev.type === 'FIGHT' ? 7 : ev.type === 'BUILD' ? 5 : 3.5, 0, Math.PI * 2);
+            if (e.type===102) ctx.rect(x-4,y-4,8,8);
+            else ctx.arc(x,y,3+age,0,Math.PI*2);
             ctx.fill();
+            ctx.stroke();
         }
         ctx.globalAlpha = 1;
-
-        if (!events.length) {
-            eventLog.innerHTML = replayData.hasRealReplay
-                ? '<div class="event-item">Avanza la línea de tiempo para ver acciones...</div>'
-                : '<div class="event-item"><strong>Sin .aoe2record vinculado.</strong><br/>El reproductor y el timeline ya funcionan con la duración real de la partida.</div>';
-        } else {
-            eventLog.innerHTML = events.slice(-18).reverse().map(ev => `
-              <div class="event-item">
-                <span class="mono">${formatDuration(ev.t)}</span> ·
-                <strong>${ev.type}</strong> ${ev.detail ?? ''}
-              </div>
-            `).join('');
+        if (replayData.lastCount === count) return;
+        replayData.lastCount = count;
+        eventLog.textContent = count ? '' : 'Esperando la primera orden…';
+        for (const e of replayData.events.slice(Math.max(0,count-18),count).reverse()) {
+            const line = document.createElement('div');
+            line.className = 'event-item';
+            line.style.color = colors[e.player];
+            const names = e.type===102 ? buildings : e.type===101 ? tech : units;
+            const detail = e.id == null ? '' : ' · '+(names[e.id] || '#'+e.id);
+            line.textContent = (e.t<1?'0:00':formatDuration(Math.floor(e.t)))+' · J'+e.player+' · '+actions[e.type]+detail;
+            eventLog.append(line);
         }
     }
 
     function stopLoop() {
+        pending?.abort();
         isPlaying = false;
         if (rafId) cancelAnimationFrame(rafId);
         rafId = null;
@@ -565,6 +594,7 @@
     btnTogglePlay.addEventListener('click', () => {
         if (!replayData) return;
         if (currentTime >= replayData.durationSeconds) currentTime = 0;
+        if (rafId) cancelAnimationFrame(rafId);
         isPlaying = !isPlaying;
         btnTogglePlay.textContent = isPlaying ? '⏸ Pausa' : '▶ Play';
         if (isPlaying) {
@@ -574,7 +604,7 @@
     });
 
     replaySeek.addEventListener('input', () => {
-        currentTime = Number(replaySeek.value);
+        currentTime = Math.min(Number(replaySeek.value),replayData.durationSeconds);
         renderFrame();
     });
 

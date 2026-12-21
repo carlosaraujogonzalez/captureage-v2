@@ -70,3 +70,6 @@ Desktop.ini
 *.bak
 *.swp
 *~
+# Local replay cache
+/replays/
+/replays-parsed/
