@@ -1,10 +1,20 @@
+### Maven ###
 HELP.md
 target/
-.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+dependency-reduced-pom.xml
 
-### STS ###
+### Java ###
+*.class
+*.hprof
+hs_err_pid*
+replay_pid*
+
+### STS / Eclipse ###
 .apt_generated
 .classpath
 .factorypath
@@ -14,10 +24,11 @@ target/
 .sts4-cache
 
 ### IntelliJ IDEA ###
-.idea
+.idea/
 *.iws
 *.iml
 *.ipr
+out/
 
 ### NetBeans ###
 /nbproject/private/
@@ -31,3 +42,31 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Logs ###
+logs/
+*.log
+*.log.*
+
+### Environment & Secrets ###
+.env
+.env.*
+!.env.example
+application-local.properties
+application-local.yml
+application-local.yaml
+*.jks
+*.p12
+*.pfx
+*.key
+
+### Operating System ###
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+### Temporary files ###
+*.tmp
+*.bak
+*.swp
+*~
