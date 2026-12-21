@@ -29,7 +29,7 @@ Mantener Spring Boot como responsable del historial y de obtener la grabación. 
 | Usar aoc-mgz como servidor de análisis | Su lector rápido del cuerpo permite una comparación independiente. El modelo completo de mgz 1.8.51 falló al leer la cabecera de una muestra de esta versión. Se usa solo en pruebas opcionales. |
 | Reimplementar la simulación completa | Para conseguir determinismo habría que reproducir reglas por parche, colisiones, economía y otros sistemas del juego. No hay una prueba de equivalencia. Se descarta como base para estadísticas exactas. |
 | Capturar estados al reproducir en Windows | Es la vía que merece la próxima prueba. LibreMatch describe una interfaz gRPC comunitaria durante la reproducción. Falta validar compatibilidad, disponibilidad y condiciones de uso en la versión instalada. No se presupone que sea un SDK público estable. |
-| Reutilizar un formato de terceros | CaptureAge documenta la creación de .caderec tras observar una partida. LibreMatch propone .dlpr. Ningún formato se da por compatible con este proyecto. |
+| Reutilizar un formato de terceros | CaptureAge documenta la creación de .caderec tras observar una partida. LibreMatch propone .dlpr. El modo de escritorio permite consultar los metadatos de algunos .caderec. No interpreta su simulación ni el formato .dlpr. |
 
 ## Separación de responsabilidades
 
@@ -44,7 +44,7 @@ Elegir una repetición propia compatible con la versión instalada. Verificar pr
 
 El primer prototipo debería tomar muestras locales de posición, recursos y estado de una cola en tres momentos comprobables en el juego. Asociar la captura al archivo exacto, su versión y su perspectiva. Mantener los datos de cada jugador y las marcas de tiempo de juego. Validar que la pausa no duplica registros y que los valores coinciden con la repetición al volver a los mismos momentos. Si falta una muestra, mostrar «sin dato».
 
-Si se confirma la fuente, incorporar un adaptador de estados separado del de órdenes. Propuesta de almacenamiento por tramos con estado completo periódico más cambios ordenados. Una consulta recuperaría el último estado anterior y aplicaría solo los cambios hasta el tiempo solicitado. Exigir el mismo resultado al reproducir linealmente y al saltar. No publicar métricas de inactividad, bajas o economía hasta compararlas con datos observados. El componente de escritorio todavía no está implementado.
+Si se confirma la fuente, incorporar un adaptador de estados separado del de órdenes. Propuesta de almacenamiento por tramos con estado completo periódico más cambios ordenados. Una consulta recuperaría el último estado anterior y aplicaría solo los cambios hasta el tiempo solicitado. Exigir el mismo resultado al reproducir linealmente y al saltar. No publicar métricas de inactividad, bajas o economía hasta compararlas con datos observados. El [modo de escritorio para Steam](desktop-steam.md) ya permite localizar grabaciones y probar una muestra gRPC opcional con un servicio configurado. La prueba automatizada usa un servidor simulado. Queda por validar el juego en Windows.
 
 ## Evidencia y límites de validación
 

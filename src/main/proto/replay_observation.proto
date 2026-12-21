@@ -1,0 +1,33 @@
+syntax = "proto3";
+package cade_api.rpc;
+option java_package = "com.cag.aoe2.captureagev2.desktop.wire";
+option java_outer_classname = "Observation";
+
+// Read-only wire subset. Field numbers from the community interoperability notes:
+// https://librematch.github.io/wiki/grpc/main.html
+service CadeRemote {
+  rpc Info (VersionQuery) returns (Versions);
+  rpc Frames (ObservationOptions) returns (stream Batch);
+}
+message VersionQuery {}
+message Versions {
+  uint32 game_build = 1;
+  uint32 api_version = 2;
+}
+message ObservationOptions {
+  bool omit_commands = 2;
+  bool omit_particles = 3;
+}
+message Batch { repeated Sample samples = 1; }
+message Sample {
+  uint32 clock = 1;
+  repeated Notification notifications = 3;
+}
+message Notification {
+  oneof kind {
+    Presence entity_killed = 1;
+    Presence trade = 2;
+    Presence tribute = 3;
+  }
+}
+message Presence {}

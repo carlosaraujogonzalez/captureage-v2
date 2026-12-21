@@ -1,0 +1,16 @@
+server:
+  address: 127.0.0.1
+  port: 0
+
+spring:
+  h2:
+    console:
+      enabled: false
+  jpa:
+    show-sql: false
+
+app:
+  desktop:
+    root: "${user.home}/Games/Age of Empires 2 DE"
+    replay-port: ${CAPTUREAGE_REPLAY_PORT:0}
+    open-browser: true

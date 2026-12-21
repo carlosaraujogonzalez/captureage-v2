@@ -1,0 +1,50 @@
+# CaptureAgeV2 Desktop para Steam
+
+Es un modo opcional de la aplicación Java. Usa tu navegador como interfaz y escucha por defecto en 127.0.0.1 en un puerto libre. No instala servicios ni cambia la configuración de Steam, AoE2 DE o CaptureAge. Para ver órdenes de una partida guardada no necesitas abrir el juego, disponer de CaptureAge Pro ni configurar gRPC.
+
+## Inicio en Windows
+
+Con JDK 25 y desde la carpeta del proyecto, ejecuta en PowerShell:
+
+```powershell
+.\captureage-desktop.cmd
+```
+
+También puedes abrir el archivo con doble clic. La primera compilación descarga dependencias de Maven y el compilador de Protocol Buffers. Deja la consola abierta. Si Windows no abre el navegador, copia la URL completa de la línea **CaptureAgeV2 Desktop** de la consola, incluido `?desktop=1`. Usa Ctrl+C en esa consola para cerrar el servidor.
+
+## Ver una repetición
+
+1. Elige un archivo de **Grabaciones locales** y pulsa **Play local**. Es el [mapa de órdenes](motor-de-repeticiones.md) de CaptureAgeV2.
+2. Pulsa **Actualizar** tras acabar una partida. La lista se actualiza también al volver a la ventana si la biblioteca de Steam está seleccionada y el reproductor está cerrado.
+3. Si no aparece la partida, pulsa **Elegir carpeta** y selecciona la carpeta de grabaciones. Para localizarla, en AoE2 DE abre un jugador, cargar partida y abrir carpeta de partidas guardadas. **Steam** vuelve a la detección automática.
+
+Por defecto se consultan los archivos .aoe2record de hasta 64 MiB directamente en
+`%USERPROFILE%\Games\Age of Empires 2 DE\<SteamID de 17 cifras>\savegame`.
+La lista distingue perfiles por las últimas cuatro cifras. El ID de perfil del historial de World's Edge es otro identificador. Se leen los bytes al solicitar la partida y se rechazan cambios de tamaño o fecha entre selección y lectura. Un archivo aún en escritura puede estar incompleto.
+
+Si tienes otra ubicación, puedes establecer `APP_DESKTOP_ROOT` para esa sesión de PowerShell con la ruta de la carpeta que contiene los directorios de los perfiles. El selector manual de carpeta funciona también para ubicaciones sin esa estructura.
+
+La lectura automática pasa por el servidor Java de tu equipo. La selección manual usa el navegador. Ambas evitan enviar tus grabaciones a servidores externos. **Sincronizar** consulta el historial en línea. El modo web ordinario sigue disponible con `.\mvnw.cmd spring-boot:run` y no incluye estas rutas de escritorio.
+
+## Ficha de CaptureAge
+
+Si ya tienes una grabación .caderec, pulsa **Consultar ficha .caderec**. El navegador consulta el directorio ZIP y la entrada metadata.json para mostrar mapa, duración y nombres. El resto de la simulación queda fuera del lector. Solo se admiten fichas compatibles, sin cifrar, de hasta 256 KiB y con directorio ZIP convencional de hasta 256 KiB. La reproducción completa de .caderec corresponde a CaptureAge. Su [documentación](https://captureage.com/cade/docs/cade-latest/caderecs) explica cómo crearlas con Pro. No conviertas una extensión a otra cambiando el nombre.
+
+## Prueba opcional de estados del juego
+
+El cliente gRPC es experimental y está desactivado por defecto. La [descripción de LibreMatch](https://librematch.github.io/wiki/grpc/main.html) es comunitaria. No hemos verificado la disponibilidad de esta interfaz en la instalación de Windows del usuario. La instalación de CaptureAge por sí sola no indica que exista un servicio accesible para aplicaciones de terceros.
+
+Solo si ya dispones de un servicio compatible y autorizado para reproducir una partida terminada, configura `CAPTUREAGE_REPLAY_PORT` en la sesión de PowerShell con el número de puerto indicado por el proveedor antes de iniciar el lanzador. No es el puerto del navegador. Si desconoces ese dato, deja la variable sin configurar. No hace falta para Play local.
+
+Con la repetición abierta, despliega **Prueba de estados del juego** y pulsa **Leer muestra local**. Se consulta exclusivamente el puerto configurado en 127.0.0.1, con gRPC sin TLS. La llamada Info pide la versión y Frames solicita una muestra de hasta tres segundos o 256 fotogramas. No se envían órdenes de control, credenciales ni cambios de perspectiva. Si se rechaza el acceso se detiene la prueba.
+
+El resultado resume versiones, número de fotogramas, valores inicial y final del reloj recibido y recuentos de notificaciones. Una eliminación de entidad no equivale por sí sola a una baja militar. El cliente no conserva el flujo ni extrae conversaciones ni reconstruye los cambios binarios del mundo. La muestra no se asocia a la partida seleccionada en el navegador. El estado exacto de las unidades, la economía y las colas sigue pendiente de validación.
+
+## Desarrollo y comprobaciones
+
+```powershell
+.\mvnw.cmd -Pdesktop clean test
+node --test src/test/js/replay.test.mjs src/test/js/caderec.test.mjs
+```
+
+El perfil Maven desktop añade las fuentes y dependencias locales con salida en target/desktop. El perfil Spring desktop activa el controlador local. El lanzador habilita los dos. En pruebas se usaron directorios temporales, una grabación de Arena, el directorio y los metadatos de un [ejemplo público SAGE](https://huggingface.co/datasets/Siewart/sage) y un servidor gRPC simulado. Las pruebas no requieren instalar el juego. La apertura automática del navegador en Windows y el protocolo frente a AoE2 DE real requieren validación en ese entorno.

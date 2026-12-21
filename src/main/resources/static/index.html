@@ -137,9 +137,13 @@
         }
         .btn-play:hover { background: #2ea043; }
 
-        #library { padding: 1rem; margin-bottom: 1rem; }
+        #desktopTools .controls { align-items: center; }
+        #desktopTools summary { cursor: pointer; font-size: .85rem; }
+        #desktopTools details { margin-top: .8rem; }
+        #desktopTools p { overflow-wrap: anywhere; }
+        #desktopTools, #library { padding: 1rem; margin-bottom: 1rem; }
         #library select { min-width: 0; max-width: 100%; flex: 1; background: var(--panel); color: inherit; padding: .5rem; }
-        #library p { margin: .5rem 0 0; color: var(--muted); font-size: .88rem; }
+        #desktopTools p, #library p { margin: .5rem 0 0; color: var(--muted); font-size: .88rem; }
         #library .controls { flex-wrap: wrap; }
     </style>
     <link rel="stylesheet" href="/replay.css">
@@ -161,6 +165,7 @@
     <section class="card" id="library" aria-label="Grabaciones locales">
         <div class="controls">
             <strong>Grabaciones locales</strong>
+            <button id="steam" class="secondary" hidden>Steam</button>
             <button id="folder" class="secondary">Elegir carpeta</button>
             <input id="folderFiles" type="file" webkitdirectory multiple hidden>
             <select id="records" aria-label="Partida local" disabled><option>Sin carpeta seleccionada</option></select>
@@ -168,6 +173,20 @@
             <button id="playLocal" disabled>▶ Play local</button>
         </div>
         <p id="libraryStatus" role="status">Elige la carpeta savegame de AoE2 DE. Los archivos se leen en este navegador durante la sesión.</p>
+    </section>
+
+    <section class="card" id="desktopTools" hidden>
+        <div class="controls">
+            <strong>CaptureAge original</strong>
+            <button id="openCard" class="secondary">Consultar ficha .caderec</button>
+            <input id="cadeFile" type="file" accept=".caderec" hidden>
+        </div>
+        <p id="cadeCard" role="status">Mapa, duración y jugadores. El archivo se lee solo en tu navegador.</p>
+        <details>
+            <summary>Prueba de estados del juego · Experimental</summary>
+            <p id="observationStatus" role="status"></p>
+            <button class="secondary" id="sampleReplay" hidden>Leer muestra local</button>
+        </details>
     </section>
 
     <div id="status" class="status"></div>
@@ -394,16 +413,36 @@
     const playLocal = document.getElementById('playLocal');
     const libraryStatus = document.getElementById('libraryStatus');
     let directory, recordings = [];
+    let desktop, usingSteam = false;
+    const steam = document.getElementById('steam');
+
+    async function readSteam() {
+        steam.disabled = refreshLocal.disabled = chooseFolder.disabled = true;
+        libraryStatus.textContent = 'Buscando grabaciones de Steam…';
+        try {
+            const files = await desktop.steamFiles();
+            directory = null;
+            usingSteam = true;
+            listRecordings(files);
+            libraryStatus.textContent = files.length
+                ? 'Steam · '+files.length+(files.length===1 ? ' grabación local' : ' grabaciones locales · Las más recientes primero')
+                : 'No se encontraron grabaciones de Steam. Pulsa Elegir carpeta y selecciona savegame.';
+        } catch {
+            libraryStatus.textContent = 'No se pudo consultar Steam en este equipo. Puedes elegir una carpeta manualmente.';
+        } finally {
+            steam.disabled = refreshLocal.disabled = chooseFolder.disabled = false;
+        }
+    }
 
     function listRecordings(files) {
-        const previous = recordings[records.selectedIndex]?.name;
+        const previous = recordings[records.selectedIndex];
         recordings = files.filter(f => /\.aoe2record$/i.test(f.name) && f.size > 0)
             .sort((a,b) => b.lastModified - a.lastModified);
         records.replaceChildren();
         recordings.forEach((f,i) => records.add(new Option(
             formatDate(f.lastModified) + ' · ' + f.name, String(i))));
         if (!recordings.length) records.add(new Option('Sin grabaciones'));
-        records.selectedIndex = Math.max(0, recordings.findIndex(f => f.name === previous));
+        records.selectedIndex = Math.max(0, recordings.findIndex(f => f.id ? f.id === previous?.id : f.name === previous?.name));
         records.disabled = playLocal.disabled = !recordings.length;
         libraryStatus.textContent = recordings.length
             ? recordings.length + ' grabaciones · Ordenadas por última modificación · Solo en este dispositivo'
@@ -421,6 +460,7 @@
                 if (entry.kind === 'file' && /\.aoe2record$/i.test(entry.name))
                     files.push(await entry.getFile());
             }
+            usingSteam = false;
             directory = handle;
             listRecordings(files);
         } catch (error) {
@@ -428,19 +468,20 @@
                 'No se pudo leer la carpeta. Vuelve a elegirla y comprueba los permisos.';
         } finally {
             chooseFolder.disabled = false;
-            refreshLocal.disabled = !directory;
+            refreshLocal.disabled = !directory && !usingSteam;
         }
     }
 
     chooseFolder.onclick = () => window.showDirectoryPicker ? readDirectory(true) : folderFiles.click();
     folderFiles.onchange = () => {
         if (folderFiles.files.length) {
+            usingSteam = false;
             listRecordings(Array.from(folderFiles.files));
             refreshLocal.disabled = false;
         }
         folderFiles.value = '';
     };
-    refreshLocal.onclick = () => directory ? readDirectory(false) : folderFiles.click();
+    refreshLocal.onclick = () => usingSteam ? readSteam() : directory ? readDirectory(false) : folderFiles.click();
     playLocal.onclick = () => openReplay(PRIMARY_PROFILE_ID, null, recordings[records.selectedIndex]);
 
     tbody.addEventListener('click', event => {
@@ -449,6 +490,15 @@
     });
 
     loadMatches();
+    if (location.hostname === '127.0.0.1' && new URLSearchParams(location.search).has('desktop')) {
+        desktop = await import('./desktop.js');
+        desktop.desktopControls();
+        steam.onclick = readSteam;
+        window.addEventListener('focus', () => {
+            if (usingSteam && !steam.disabled && !document.querySelector('dialog[open]')) readSteam();
+        });
+        await readSteam();
+    }
 </script>
 </body>
 </html>
