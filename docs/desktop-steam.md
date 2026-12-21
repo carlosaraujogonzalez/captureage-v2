@@ -32,7 +32,13 @@ La lectura automática pasa por el servidor Java de tu equipo. La selección man
 2. Si el archivo ya está en la biblioteca de Steam, anota el nombre mostrado. Para una descarga exacta del historial, selecciona el perfil de Steam y pulsa **Guardar copia en savegame**. La aplicación comprueba el contenido antes de copiarlo como `CaptureAgeV2-<partida>.aoe2record`. Conserva cualquier archivo anterior. Una coincidencia aproximada requiere abrir la grabación correcta desde **Play local**.
 3. Pulsa **Iniciar AoE2 DE en Steam** o vuelve al juego si está abierto. En **Un jugador**, busca la grabación en **Repeticiones** y cárgala. Steam inicia el juego y tú eliges el archivo. Si acabas de copiarlo, puede ser necesario volver al menú principal para que aparezca. Las grabaciones de versiones antiguas pueden fallar. Consulta la [guía de Age of Empires](https://support.ageofempires.com/hc/en-us/articles/34920298779540-Downloading-Replay-Files-through-the-Age-of-Empires-Stats-page).
 4. Vuelve al navegador, pulsa **Elegir ventana del juego** y selecciona la ventana de AoE2 DE. Usa Chrome o Edge de escritorio. Si ves una imagen negra, cambia el juego a modo ventana y mantenlo sin minimizar. Comprueba que has elegido la partida y la ventana correctas. El navegador permite elegir otras ventanas.
-5. Escribe el tiempo del juego en minutos y segundos, por ejemplo `11:09`, y pulsa **Ajustar análisis**. Elige la velocidad del análisis y pulsa **Play**. La cámara, la pausa y la velocidad del juego se controlan en AoE2 DE. Vuelve a ajustar el reloj si se desfasa.
+5. Deja visible el reloj de AoE2 DE. **Seguir reloj** se activa al mostrar la ventana. Comprueba que el tiempo de la barra inferior coincide con el de la partida. El navegador expresa el tiempo en minutos totales, por ejemplo `69:03` para `01:09:03`. La cámara, la pausa y la velocidad de la partida se controlan en AoE2 DE.
+
+### Seguimiento del reloj de la ventana
+
+El lector experimental comprueba la zona superior central de la ventana compartida cuatro veces por segundo. Busca seis cifras blancas en formato `hh:mm:ss` y confirma lecturas consecutivas antes de ajustar las órdenes. El análisis sigue al reloj con precisión de segundos. Si el reloj se detiene o se oculta, el análisis se queda en el último tiempo confirmado. Al recuperar el reloj se reanuda el seguimiento. Tras un salto grande con el juego en pausa puedes desmarcar y volver a marcar **Seguir reloj** para confirmar el nuevo tiempo.
+
+Un cambio de fuente, de escala o de posición del reloj puede causar errores. Para corregirlos, escribe el tiempo visible, por ejemplo `00:04:48` o `4:48`, y pulsa **Ajustar análisis**. Esta acción, arrastrar la barra o pulsar una orden pasa al modo manual. Para avanzar a mano elige la velocidad de la repetición y pulsa **Play** en el análisis. Al compartir la ventana se propone 1,7× para el modo manual. Marca **Seguir reloj** para reanudar la lectura automática.
 
 La vista es local y sin audio. **Dejar de mostrar**, **Volver al mapa** y cerrar el reproductor terminan la captura de la ventana. No cierran el juego.
 
@@ -64,7 +70,7 @@ El resultado resume versiones, número de fotogramas, valores inicial y final de
 
 ```powershell
 .\mvnw.cmd -Pdesktop clean test
-node --test src/test/js/replay.test.mjs src/test/js/caderec.test.mjs src/test/js/local-video.test.mjs
+node --test src/test/js/replay.test.mjs src/test/js/caderec.test.mjs src/test/js/local-video.test.mjs src/test/js/game-clock.test.mjs
 ```
 
 El perfil Maven desktop añade las fuentes y dependencias locales con salida en target/desktop. El perfil Spring desktop activa el controlador local. El lanzador habilita los dos. En pruebas se usaron directorios temporales, una grabación de Arena, el directorio y los metadatos de un [ejemplo público SAGE](https://huggingface.co/datasets/Siewart/sage) y un servidor gRPC simulado. Las pruebas no requieren instalar el juego. La apertura automática del navegador en Windows y el protocolo frente a AoE2 DE real requieren validación en ese entorno.

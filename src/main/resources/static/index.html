@@ -251,7 +251,7 @@
                 <p>En Un jugador, busca el archivo indicado en Repeticiones y cárgalo. Si ya tienes abierto AoE2 DE, ve directamente al menú.</p>
                 <a class="steam-link" href="steam://rungameid/813780">Iniciar AoE2 DE en Steam ↗</a>
                 <h3>3 · Muestra la ventana aquí</h3>
-                <p>Selecciona la ventana del juego y déjala sin minimizar. La vista es local y sin audio. Solo se graba si pulsas «Grabar vídeo local».</p>
+                <p>Selecciona la ventana del juego y deja visible su reloj. El navegador lo lee localmente para ajustar las órdenes. La vista es sin audio y solo se graba si pulsas «Grabar vídeo local».</p>
             </div>
             <video id="gameVideo" autoplay muted playsinline disablepictureinpicture hidden></video>
             <div class="game-tools">
@@ -265,11 +265,12 @@
             <p id="gameStatus" role="status"></p>
             <p id="recordStatus" role="status" hidden></p>
             <div id="gameAlign" hidden>
+                <label id="followLabel" hidden><input type="checkbox" id="followClock"> Seguir reloj</label>
                 <label for="gameTime">Reloj visible del juego</label>
-                <input id="gameTime" placeholder="mm:ss" maxlength="8" inputmode="text">
+                <input id="gameTime" placeholder="hh:mm:ss" maxlength="8" inputmode="text">
                 <button class="secondary" id="alignTime">Ajustar análisis</button>
             </div>
-            <p class="independent" id="liveHint">Los controles de abajo solo mueven el análisis. La partida se controla en AoE2 DE.</p>
+            <p class="independent" id="liveHint">Controla la partida desde AoE2 DE. Si ajustas el tiempo o saltas a una orden, el análisis pasa al modo manual.</p>
             <p class="independent" id="savedHint" hidden>Usa los controles del vídeo. Elige abajo el ritmo del juego al grabar y ajusta el reloj tras cada pausa o cambio de ritmo. Los tiempos de las órdenes son exactos, la posición del vídeo es aproximada.</p>
         </section>
         <aside>

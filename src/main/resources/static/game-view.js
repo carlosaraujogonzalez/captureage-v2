@@ -1,4 +1,5 @@
 import {canRecord, recordWindow, videoClock} from './local-video.js';
+import {followWindowClock, parseGameTime} from './game-clock.js';
 
 // The game runs independently of the timeline. No media is sent to the server.
 const el = id => document.getElementById(id);
@@ -9,12 +10,42 @@ const status = el('gameStatus'), fileStatus = el('fileStatus');
 const picker = el('pickGame'), prepare = el('prepareReplay'), profiles = el('steamDestination');
 const speed = el('replaySpeed');
 const save = el('saveVideo'), open = el('openVideo'), recordStatus = el('recordStatus');
+const follow = el('followClock');
 const saved = new Map(); // Only files just recorded in this tab, keyed by exact replay content.
-let capture, videoURL, clock;
+let capture, videoURL, clock, cancelFollow;
 let current, previousSpeed, generation = 0;
+
+function stopFollowing() {
+    if (!cancelFollow) return;
+    cancelFollow();
+    cancelFollow=null;
+    follow.checked=false;
+    el('btnTogglePlay').hidden=speed.hidden=false;
+    status.textContent='Análisis manual · Activa «Seguir reloj» para volver a la partida.';
+}
+
+function startFollowing() {
+    if (!current || !video.srcObject || cancelFollow) return;
+    current.pause();
+    follow.checked=true;
+    el('btnTogglePlay').hidden=speed.hidden=true;
+    status.textContent='Buscando el reloj en la parte superior de la ventana…';
+    cancelFollow=followWindowClock(video,current.end,ms => {
+        if (ms===null) {
+            status.textContent='Reloj sin confirmar · Análisis detenido. Muestra el reloj del juego o ajusta el tiempo a mano.';
+            return;
+        }
+        current.adjust(ms);
+        const message='Siguiendo el reloj del juego · Lectura local experimental.';
+        if (status.textContent!==message) status.textContent=message;
+    });
+}
+follow.onchange=() => follow.checked ? startFollowing() : stopFollowing();
 
 function stopStream() {
     generation++;
+    stopFollowing();
+    el('followLabel').hidden=true;
     capture?.stop();
     capture = null;
     video.ontimeupdate = video.onseeked = video.onerror = null;
@@ -49,6 +80,7 @@ function closePanel() {
 export const gameView = {
     visible: () => !panel.hidden,
     seek(ms) {
+        stopFollowing();
         if (!clock) return false;
         const seconds = clock.videoSeconds(ms);
         video.pause();
@@ -198,7 +230,9 @@ picker.onclick = async () => {
         el('gameSetup').hidden = picker.hidden = open.hidden = true;
         video.hidden = el('stopGameView').hidden = el('gameAlign').hidden = false;
         el('expandGame').hidden = !document.fullscreenEnabled;
-        status.textContent = 'Vista local de la ventana · Ajuste manual del reloj del análisis.';
+        speed.value='1.7';
+        el('followLabel').hidden=false;
+        startFollowing();
         save.hidden = !canRecord();
         save.disabled = false;
         save.textContent = 'Grabar vídeo local';
@@ -295,12 +329,12 @@ el('expandGame').onclick = () => video.requestFullscreen().catch(() => {
     status.textContent = 'No se pudo activar la pantalla completa.';
 });
 el('alignTime').onclick = () => {
-    const parts = /^(\d+):([0-5]\d)$/.exec(el('gameTime').value.trim());
-    const ms = parts && (Number(parts[1])*60 + Number(parts[2]))*1000;
-    if (!parts || ms > current.end) {
-        status.textContent = 'Indica un tiempo válido de esta partida en minutos y segundos (mm:ss).';
+    const ms = parseGameTime(el('gameTime').value,current.end);
+    if (ms===null) {
+        status.textContent = 'Indica un tiempo válido de esta partida en mm:ss o hh:mm:ss.';
         return;
     }
+    stopFollowing();
     current.adjust(ms);
     if (clock) clock = videoClock(video.currentTime,ms,Number(speed.value));
     status.textContent = clock ? 'Análisis ajustado al vídeo.' : 'Análisis ajustado. Revisa la velocidad y pulsa Play si está en pausa.';
