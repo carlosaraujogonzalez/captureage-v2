@@ -28,8 +28,19 @@ const names = {
     562: 'Campamento maderero',
     584: 'Campamento minero',
     621: 'Centro urbano',
-    1060: 'Ganado',
-    884: 'Jabalí'
+    10: 'Galería de tiro',
+    18: 'Herrería',
+    86: 'Establo',
+    48: 'Jabalí',
+    65: 'Ciervo',
+    884: 'Caballo salvaje',
+    917: 'Buitre',
+    1019: 'Cebra',
+    1026: 'Avestruz',
+    1028: 'Cigüeña',
+    1029: 'León',
+    1060: 'Cabra',
+    1139: 'Rinoceronte'
 };
 export function label(o) {
     return (
@@ -45,7 +56,7 @@ function random(seed) {
     return () => (v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
 
-export function terrain(match) {
+export function terrain(match, grass) {
     const { size, terrain, elevation } = match;
     const c = document.createElement('canvas'),
         g = c.getContext('2d');
@@ -58,8 +69,17 @@ export function terrain(match) {
         if ([1, 4, 15, 22, 23, 28].includes(t)) return [60, 119, 131];
         if ([10, 12, 13, 20, 21, 48, 110].includes(t)) return [85, 107, 58];
         if ([2, 25, 32, 41].includes(t)) return [179, 150, 87];
-        return [137, 156, 78];
+        return [135, 159, 78];
     });
+    // Retain the match grid, blending the open grass texture into land tiles only.
+    let texture;
+    if (grass) {
+        const sample = document.createElement('canvas');
+        sample.width = sample.height = 512;
+        const ctx = sample.getContext('2d');
+        ctx.drawImage(grass, 0, 0, 512, 512);
+        texture = ctx.getImageData(0, 0, 512, 512).data;
+    }
     const grain = Float32Array.from({ length: 65536 }, () => rand() - 0.5);
     function noise(x, y) {
         const i = Math.floor(x),
@@ -76,13 +96,19 @@ export function terrain(match) {
         for (let x = 0; x < c.width; x++, d += 4) {
             const i = Math.floor(y / scale) * size + Math.floor(x / scale),
                 rgb = colors[i];
-            const shade =
+            let shade =
                 17 * noise(x / 7, y / 7) +
                 52 * noise(x / 76, y / 76) +
                 20 * noise(x / 26, y / 26) +
                 (rand() - 0.5) * 25 +
                 elevation[i] * 4;
-            const dust = Math.max(0, noise(x / 42 + 37, y / 50)) * 80;
+            let dust = Math.max(0, noise(x / 42 + 37, y / 50)) * 80;
+            if (texture && rgb[2] < 100) {
+                const t = ((y & 511) * 512 + (x & 511)) * 4;
+                const m = (((y * 2 + 71) & 511) * 512 + ((x * 2 + 10) & 511)) * 4;
+                shade += (texture[t + 1] - 120) * 0.75 + (texture[m + 1] - 125) * 0.34;
+                dust += Math.max(0, noise(x / 109, y / 114) - 0.13) * 76;
+            }
             pixels[d] = rgb[0] + shade + dust;
             pixels[d + 1] = rgb[1] + shade + dust * 0.25;
             pixels[d + 2] = rgb[2] + shade * 0.6 + dust * 0.37;

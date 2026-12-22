@@ -776,3 +776,108 @@ dialog::backdrop {
     color: var(--faint);
     font-size: 11px;
 }
+
+#preferences {
+    width: min(495px, 95vw);
+    max-height: 92dvh;
+    overflow: auto;
+}
+#preferences h2 {
+    margin: 0;
+}
+#preferences h3 {
+    font-size: 14px;
+    color: var(--gold);
+    margin: 18px 0 12px;
+}
+#preferences label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: space-between;
+    margin: 16px 0;
+}
+#preferences select {
+    border-color: var(--border);
+    background: #1b282f;
+    min-width: 0;
+}
+#preferences .custom {
+    justify-content: start;
+    align-items: center;
+    gap: 17px;
+}
+#preferences .editor {
+    flex-direction: column;
+    min-width: 0;
+}
+#preferences .editor div {
+    justify-content: start;
+    gap: 4px;
+}
+#localAsset {
+    background: var(--gold);
+    color: var(--ink);
+    font-size: 13px;
+}
+#preferences p {
+    font-size: 13px;
+    margin: 12px 0 0;
+}
+#preferences small {
+    display: block;
+    border-top: 1px solid var(--border);
+    margin-top: 16px;
+    padding-top: 12px;
+    color: var(--faint);
+}
+#percent {
+    min-width: 47px;
+    text-align: right;
+}
+#volume {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--gold);
+}
+#preview {
+    width: 102px;
+    max-width: 28%;
+    border-radius: 8px;
+    background: radial-gradient(#556143, #212d27);
+    border: 1px solid var(--border);
+}
+#fileStatus {
+    color: var(--gold);
+}
+@media (max-width: 480px) {
+    header button,
+    #open {
+        padding: 5px;
+        min-width: 29px;
+    }
+    .brand svg {
+        width: 23px;
+        margin-right: 5px;
+    }
+    #preferences {
+        padding: 14px;
+    }
+    #preferences .custom {
+        gap: 8px;
+    }
+    #preferences .editor button {
+        padding: 5px;
+    }
+    #preferences select {
+        max-width: 100%;
+    }
+}
+@media (max-width: 345px) {
+    header .brand em {
+        display: none;
+    }
+    .brand {
+        font-size: 14px;
+    }
+}

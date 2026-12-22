@@ -5,6 +5,11 @@ import { clock } from '../timeline.js';
 import { Scene } from './scene.js';
 import { colorOf } from './art.js';
 import { icon } from './icons.js';
+import { loadArt } from './atlas.js';
+import { Sound, soundEvents } from './sound.js';
+import { preferences } from './preferences.js';
+const sound = new Sound();
+const artReady = loadArt().catch(() => null);
 
 const el = (id) => document.getElementById(id);
 const world = el('world'),
@@ -63,6 +68,17 @@ const keys = new Set();
 for (const node of document.querySelectorAll('[data-icon]')) node.innerHTML = icon(node.dataset.icon);
 for (const n of [0.5, 1, 1.7, 2, 4, 8, 16, 32]) speed.add(new Option(String(n).replace('.', ',') + '×', n));
 speed.value = '1.7';
+preferences(
+    artReady,
+    sound,
+    () => {
+        keys.clear();
+        play(false);
+    },
+    () => {
+        dirty = true;
+    }
+);
 if (location.search.includes('desktop=1')) el('home').href = '../?desktop=1';
 
 function node(tag, text, parent) {
@@ -79,6 +95,8 @@ function notify(text, persist = false) {
 }
 function play(on) {
     playing = !!on;
+    if (on) el('notice').hidden = true;
+    sound.setPlaying(playing && !reverse && !document.hidden);
     if (on && !reverse && ms >= game.end) ms = game.start;
     if (on && reverse && ms <= game.start) ms = game.end;
     last = performance.now();
@@ -98,6 +116,7 @@ function startClip(index) {
         notify('Fin del resumen · Pulsa Espacio para continuar la partida.');
         return;
     }
+    sound.reset();
     clipIndex = index;
     ms = clip.from;
     const m = clip.moment;
@@ -118,6 +137,7 @@ el('highlights').onclick = () => {
     startClip(0);
 };
 function jump(t) {
+    sound.reset();
     leaveHighlights();
     if (!game) return;
     ms = clamp(t, game.start, game.end);
@@ -286,6 +306,7 @@ function render() {
             : game.players[0];
     }
     const detail = scene.draw(state, ms);
+    sound.update(ms, scene, state);
     el('selection').hidden = !detail;
     el('selection').textContent = detail;
     if (tick !== state.tick) {
@@ -336,9 +357,10 @@ async function load(getMatch, example = false) {
     play(false);
     notify('Preparando la partida…', true);
     try {
-        const data = await getMatch();
+        const [data, art] = await Promise.all([getMatch(), artReady]);
         if (attempt !== request) return;
-        const next = new Scene(world, mini, data);
+        const next = new Scene(world, mini, data, art);
+        sound.events = soundEvents(data);
         game = data;
         scene = next;
         ms = game.start;
@@ -364,7 +386,8 @@ async function load(getMatch, example = false) {
         renderPlayers();
         setupTimeline();
         el('notice').hidden = true;
-        if (game.orders) notify('Mapa de órdenes · Sin estados de unidades ni economía.');
+        if (!art) notify('No se pudieron cargar las ilustraciones. Se ha activado la vista esquemática.');
+        else if (game.orders) notify('Mapa de órdenes · Sin estados de unidades ni economía.');
         else if (example) notify('Final de ejemplo · Pulsa Espacio para reproducir.');
         dirty = true;
     } catch (e) {
@@ -514,7 +537,9 @@ world.onpointermove = (e) => {
 };
 world.onpointerup = (e) => {
     if (drag && drag.d <= 3) {
+        if (dirty) render();
         scene.pick(e.offsetX, e.offsetY);
+        if (scene.selected != null) sound.trigger('select');
         dirty = true;
     }
     drag = null;
@@ -541,7 +566,16 @@ window.onresize = () => {
     dirty = true;
 };
 window.addEventListener('keydown', (e) => {
-    if (!game || el('guide').open || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('select')) return;
+    if (
+        !game ||
+        el('guide').open ||
+        el('preferences').open ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        e.target.matches('select')
+    )
+        return;
     if (e.target.matches('input') && ![' ', 'r', 'R', 'm', 'M', 'ArrowLeft', 'ArrowRight'].includes(e.key))
         return;
     const k = e.key.toLowerCase();
@@ -557,6 +591,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur', () => keys.clear());
 document.addEventListener('visibilitychange', () => {
+    sound.setPlaying(playing && !reverse && !document.hidden);
     last = performance.now();
 });
 requestAnimationFrame(animate);

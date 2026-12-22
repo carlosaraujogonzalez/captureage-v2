@@ -10,6 +10,23 @@ En la rama `experimento-motor-repeticiones`, ejecuta `.\captureage-desktop.cmd` 
 4. Prueba **28:42** y pulsa **Espacio**. Con doble clic puedes seguir una unidad mientras siga visible. Un clic muestra su tipo y sus puntos de vida cuando están disponibles. Arrastra para soltar la cámara.
 5. En **Estadísticas**, elige una métrica y pulsa en el gráfico para revisar ese momento. Las curvas muestran toda la partida, incluido el desenlace. La perspectiva de un jugador filtra las entidades en el mapa y minimapa. El terreno base, el marcador y el resumen siguen siendo de espectador.
 
+## Gráficos y sonido
+
+Pulsa el botón de ajustes junto al altavoz. Puedes cambiar entre el mapa detallado y el esquemático sin perder el instante de la partida. El altavoz silencia el visor y los ajustes permiten graduar el volumen.
+
+El mapa detallado usa tres láminas originales de 16 dibujos cada una, generadas para este proyecto. La tela azul se tiñe según el color de cada jugador. Hay imágenes distintas para varias especies, recursos, edificios, unidades militares y cimientos. El visor anima los pasos del aldeano en desplazamientos observados. Otras figuras se desplazan entre las posiciones medidas con una pose fija. La orientación y las sombras son aproximadas. Algunos tipos comparten ilustración y el estilo arquitectónico no cambia por civilización o edad.
+
+Durante la reproducción hacia delante, el visor mezcla ambiente sintetizado, una campana de cambio de edad, efectos de construcción y de combate. En partidas con estados, la construcción suena al pasar de cimientos a edificio y el combate al registrarse una eliminación. Estos dos efectos se filtran por cámara y visibilidad. El sonido de selección responde al clic. En el mapa de órdenes, la campana indica una solicitud de avance. Una pausa o salto corta los efectos y el retroceso no reproduce eventos al revés.
+
+### Probar un recurso de la comunidad
+
+1. En **Gráficos y sonido**, elige el elemento o efecto en **Personalizar recursos** y pulsa **Cargar archivo**. Usa material propio o con permiso de reutilización para este uso.
+2. Elige un PNG o WebP transparente de hasta 1024 × 1024 píxeles y 4 MiB, con un único elemento y una proporción parecida al ejemplo. La imagen sustituye al elemento en todos los jugadores y conserva sus propios colores. Los aldeanos personalizados usan una pose fija.
+3. Para el audio, elige un WAV, MP3 u OGG compatible con el navegador, de hasta 5 segundos, 2 MiB y dos canales. El botón de altavoz junto al archivo permite escuchar la muestra.
+4. Pulsa la flecha de restauración para recuperar el recurso incluido. Los cambios se mantienen en memoria al abrir otra partida y se descartan al recargar la página.
+
+El visor no lee el directorio de instalación de Steam ni abre paquetes de mods de AoE2 DE. Para ver los gráficos y escuchar el audio originales, reproduce la grabación en el juego. El visor web independiente tiene su propio dibujo y su propia mezcla de sonido.
+
 ## Qué puedes ver según el archivo
 
 | Fuente | Datos disponibles |
@@ -58,3 +75,10 @@ py tools/build_offline.py CaptureAgeV2-Visor.html
 Datos numéricos de la [muestra pública SAGE](https://huggingface.co/datasets/Siewart/sage/tree/main/sample-unzipped/export/1000/Kotd4-GF%20S01G1-Vinchester%20vs%20TheViper), publicados bajo [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Se han seleccionado y comprimido datos de las tablas Parquet. El ejemplo excluye las tablas de texto del juego, los gráficos del juego y las grabaciones originales. Age of Empires II pertenece a Microsoft. Este visor es independiente de Microsoft, World’s Edge y CaptureAge.
 
 Siewart van Wingerden, Mariët Theune y Lorenzo Gatti (2026). *From Full Game State to Live Commentary. A Data-to-Text Pipeline and Corpus for Age of Empires II*. INLG 2026. [SAGE Dataset, DOI 10.57967/hf/10202](https://doi.org/10.57967/hf/10202).
+
+
+### Recursos y referencias de la comunidad
+
+- [Grass 001 de ambientCG](https://ambientcg.com/view?id=Grass001), mapa de color de 1K codificado en WebP, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Se combina con los datos del terreno en el navegador.
+- [Impact Sounds de Kenney](https://kenney.nl/assets/impact-sounds) y [RPG Audio de Kenney](https://kenney.nl/assets/rpg-audio), [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Se incluyen cuatro efectos WAV de la [selección de JingleScript](https://github.com/receptron/jinglescript/blob/main/samples/sfx/SOURCES.md). Las muestras de campana, metal, libro y tela corresponden a `impactBell_heavy_003`, `impactMetal_light_003`, `bookPlace1` y `cloth2`.
+- [Halfon de SiegeEngineers](https://github.com/SiegeEngineers/halfon) se consultó para identificar los números de referencia de edificios y fauna. Los gráficos de las láminas se diseñaron por separado.

@@ -6,13 +6,14 @@ export const project = (x, y) => [x - y, (x + y) / 2];
 export const unproject = (u, v) => [v + u / 2, v - u / 2];
 
 export class Scene {
-    constructor(canvas, mini, match) {
+    constructor(canvas, mini, match, art) {
         this.canvas = canvas;
         this.mini = mini;
         this.game = match;
         this.colors = Object.fromEntries(match.players.map((p) => [p.id, colorOf(p)]));
         this.center = { x: match.size / 2, y: match.size / 2 };
-        this.sheet = terrain(match);
+        this.art = art;
+        this.sheet = terrain(match, art?.grass);
         this.fog = document.createElement('canvas');
         this.fog.width = this.fog.height = match.size;
         this.sprite = spriteCache();
@@ -146,14 +147,13 @@ export class Scene {
                 );
             }
             const [x, y] = this.xy(o.x, o.y);
-            const margin = (Math.abs(o.kind) === 80 ? 4 : 2) * scale;
+            const margin = (Math.abs(o.kind) === 80 ? 7 : 4) * scale;
             if (x < -margin || x > w + margin || y < -margin || y > h + margin) continue;
             items.push([o, x, y, color]);
         }
-        items.sort((a, b) => a[2] - b[2]);
+        // Crops are ground cover. Draw them before people walking between the rows.
+        items.sort((a, b) => Number(b[0].ref === 50) - Number(a[0].ref === 50) || a[2] - b[2]);
         for (const [o, x, y, color] of items) {
-            const image = this.sprite(o, color);
-            const size = (image.width * scale) / 28;
             if (o.id === this.selected) {
                 g.strokeStyle = '#fff5c3';
                 g.lineWidth = 2;
@@ -174,7 +174,12 @@ export class Scene {
                     (o.owner ? ' · J' + o.owner : '') +
                     stat;
             }
-            g.drawImage(image, x - size * 0.5, y - size * 0.65, size, size);
+            if (this.art?.detailed) this.art.draw(g, o, x, y, scale, color, state, ms);
+            else {
+                const image = this.sprite(o, color);
+                const size = (image.width * scale) / 28;
+                g.drawImage(image, x - size * 0.5, y - size * 0.65, size, size);
+            }
             if (o.kind !== 15) this.hits.push([o, x, y]);
         }
         if (game.orders) this.orderLayer(g, state, ms);

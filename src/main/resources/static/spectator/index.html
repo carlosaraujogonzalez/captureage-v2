@@ -12,6 +12,8 @@
     <div id="title"></div>
     <button id="open"><i data-icon="folder"></i><span>Abrir partida</span></button>
     <input id="file" type="file" accept=".cav2,.aoe2record" hidden>
+    <button id="speaker" aria-label="Silenciar" title="Silenciar"><i data-icon="sound"></i></button>
+    <button id="settings" title="Gráficos y sonido" aria-label="Gráficos y sonido"><i data-icon="settings"></i></button>
     <button id="help" title="Guía y controles" aria-label="Guía y controles"><i data-icon="help"></i></button>
     <button id="full" title="Pantalla completa" aria-label="Pantalla completa"><i data-icon="full"></i></button>
 </header>
@@ -71,6 +73,32 @@
         </div>
     </div>
 </footer>
+<dialog id="preferences" aria-labelledby="prefTitle">
+    <div class="heading">
+        <h2 id="prefTitle">Gráficos y sonido</h2>
+        <button id="donePrefs" aria-label="Cerrar ajustes"><i data-icon="close"></i></button>
+    </div>
+    <label>Estilo del mapa
+        <select id="style"><option value="detailed">Detallado</option><option value="simple">Esquemático</option></select>
+    </label>
+    <label>Volumen <input id="volume" type="range" min="0" max="100" value="48"><output id="percent">48 %</output></label>
+    <h3>Personalizar recursos</h3>
+    <div class="custom">
+        <canvas id="preview" width="188" height="164" aria-label="Vista previa"></canvas>
+        <div class="editor">
+            <select id="resource" aria-label="Recurso"></select>
+            <div>
+                <button id="localAsset">Cargar archivo</button>
+                <button id="listen" aria-label="Escuchar efecto" hidden><i data-icon="sound"></i></button>
+                <button id="restore" title="Restaurar recurso" aria-label="Restaurar recurso"><i data-icon="back"></i></button>
+            </div>
+        </div>
+    </div>
+    <input id="replacement" type="file" hidden>
+    <p id="fileStatus" role="status"></p>
+    <p>Los cambios duran hasta que cierres o recargues el visor. Tus archivos se quedan en este navegador.</p>
+    <small>Ilustraciones originales · Hierba de ambientCG · Efectos de Kenney · Ambiente sintetizado. Se representan los datos disponibles de cada partida.</small>
+</dialog>
 <dialog id="guide">
     <h2>Controles de espectador</h2>
     <p>Arrastra el mapa, amplía con la rueda o pulsa el minimapa. Elige un jugador en el marcador para centrar su base. Pulsa una unidad o un edificio para inspeccionarlo. En partidas con estados, haz doble clic en una unidad para seguirla. Arrastra para soltar la cámara.</p>

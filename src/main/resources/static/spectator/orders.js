@@ -3,7 +3,7 @@ import { createTimeline } from '../timeline.js';
 import { indexAt } from './state.js';
 
 const opening = {
-    tree: [15, 351],
+    tree: [15, 0],
     berries: [7, 59],
     stone: [8, 102],
     gold: [32, 66],

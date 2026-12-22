@@ -34,6 +34,12 @@ def bundle(output):
     if html.count(style_tag) != 1 or html.count(script_tag) != 1 or "</script" in js.lower():
         raise ValueError("Check the spectator HTML and inline script before publishing.")
     embedded = f'<script type="application/octet-stream" id="packaged-demo">{sample}</script>'
+    for filename in ("village.webp", "figures.webp", "arabia.webp", "grass.webp"):
+        encoded = base64.b64encode((ROOT / filename).read_bytes()).decode("ascii")
+        embedded += f'<img hidden alt="" id="{filename}" src="data:image/webp;base64,{encoded}">'
+    for filename in ("metal-clang.wav", "book-place.wav", "cloth-2.wav", "bell-ding.wav"):
+        encoded = base64.b64encode((ROOT / filename).read_bytes()).decode("ascii")
+        embedded += f'<script type="application/octet-stream" id="{filename}">{encoded}</script>'
     html = html.replace(style_tag, f"<style>{css}</style>")
     html = html.replace(script_tag, embedded + f"<script>{js}</script>")
     output.write_text(html, encoding="utf-8")
