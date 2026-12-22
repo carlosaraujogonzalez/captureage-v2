@@ -1,3 +1,4 @@
+import { Locomotion } from './locomotion.js';
 // Coordinates in the three original 1254x1254 sheets. Widths are in projected map half-tiles.
 // The last number is the vertical anchor of the sprite's footprint.
 export const sprites = {
@@ -34,9 +35,6 @@ export const sprites = {
     wall: ['Empalizada', 0, 636, 951, 290, 295, 2, 0.61],
     tower: ['Torre', 0, 979, 936, 226, 317, 3.1, 0.83],
     worker: ['Aldeano', 1, 1024, 0, 139, 312, 0.6, 0.95],
-    step1: [null, 1, 71, 0, 190, 309, 0.84, 0.95],
-    step2: [null, 1, 397, 0, 153, 311, 0.67, 0.95],
-    step3: [null, 1, 695, 0, 200, 309, 0.87, 0.95],
     scout: ['Explorador', 1, 10, 311, 285, 318, 1.82, 0.94],
     archer: ['Arquero', 1, 363, 312, 236, 318, 1.08, 0.94],
     skirmisher: ['Guerrillero', 1, 625, 316, 269, 310, 1.19, 0.94],
@@ -110,16 +108,6 @@ export function spriteKey(o) {
     return { 32: 'gold', 8: 'stone', 7: 'bush' }[o.kind];
 }
 
-export function motion(o, state, ms) {
-    const n = state.next?.get(o.id);
-    if (!n || o.kind !== 70 || n.kind !== 70 || n.owner !== o.owner || !state.fraction) return null;
-    const dx = n.x - o.x,
-        dy = n.y - o.y,
-        distance = Math.hypot(dx, dy);
-    if (distance < 0.025 || distance > 3) return null;
-    return { left: dx < dy, phase: (Math.floor(ms / 145) + o.id) & 3 };
-}
-
 function tint(ctx, color) {
     const { width: w, height: h } = ctx.canvas;
     const img = ctx.getImageData(0, 0, w, h),
@@ -158,6 +146,7 @@ export class Artwork {
         this.images = new Map();
         this.custom = new Map();
         this.detailed = true;
+        this.figures = new Locomotion();
     }
     setImage(key, bitmap) {
         this.custom.get(key)?.close();
@@ -181,12 +170,10 @@ export class Artwork {
         }
         return this.images.get(id);
     }
-    draw(g, o, x, y, k, color, state, ms) {
-        let key = spriteKey(o);
+    draw(g, o, x, y, k, color, state) {
+        const key = spriteKey(o);
         if (!key) return;
-        const move = motion(o, state, ms);
-        if (key === 'worker' && move && !this.custom.has(key))
-            key = ['step1', 'step2', 'step3', 'step2'][move.phase];
+        if (o.kind === 70 && !this.custom.has(key) && this.figures.draw(g, o, key, state, x, y, k, color)) return;
         const player = o.owner > 0 && (o.kind === 70 || Math.abs(o.kind) === 80);
         const frame = this.frame(key, player ? color : null);
         const spec = sprites[key],
@@ -195,7 +182,7 @@ export class Artwork {
         const scale = tree ? 0.83 + ((o.id * 31) % 17) * 0.018 : 1;
         const w = k * spec[6] * scale;
         const h = farm ? k * 3.03 : (w * frame.height) / frame.width;
-        const left = move?.left ?? ((o.kind === 70 || tree) && (o.id & 1) !== 0);
+        const left = (o.kind === 70 || tree) && (o.id & 1) !== 0;
         const anchor = spec[7];
         if (!farm && key !== 'stork' && key !== 'vulture') {
             const r = tree ? w * 0.65 : o.kind === 70 ? Math.max(0.35 * k, w * 0.43) : w * 0.49;

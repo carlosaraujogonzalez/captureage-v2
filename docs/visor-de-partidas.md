@@ -7,21 +7,25 @@ En la rama `experimento-motor-repeticiones`, ejecuta `.\captureage-desktop.cmd` 
 1. Pulsa **Espacio** para empezar. Las flechas saltan diez segundos y **R** invierte la reproducción. El selector ajusta cuántos segundos de partida pasan por segundo real.
 2. Pulsa un jugador para centrar su base. Arrastra, usa **WASD** o pulsa el minimapa para cambiar de zona. La rueda acerca el punto bajo el cursor. **M** encuadra el mapa completo.
 3. En **Momentos**, pulsa **Ver resumen de combates** para recorrer ocho enfrentamientos de la final. Cada tramo empieza hasta diez segundos antes de la primera eliminación y termina cinco segundos después de la última. Pulsa **Esc** o la etiqueta del resumen para salir. Si eliges un instante manualmente, recuperas el control del tiempo.
-4. Prueba **28:42** y pulsa **Espacio**. Con doble clic puedes seguir una unidad mientras siga visible. Un clic muestra su tipo y sus puntos de vida cuando están disponibles. Arrastra para soltar la cámara.
+4. En la final de ejemplo, abre **?** y elige **Explorador**, **Aldeanos** o **Arqueros**. El visor salta al recorrido, acerca la cámara y reproduce a 1× con visión completa. Puedes cambiar la velocidad o pulsar **R** para seguir los pasos hacia atrás. En cualquier partida con estados, haz doble clic en una unidad para seguirla mientras siga visible. Un clic muestra su tipo y sus puntos de vida cuando están disponibles. Arrastra para soltar la cámara.
 5. En **Estadísticas**, elige una métrica y pulsa en el gráfico para revisar ese momento. Las curvas muestran toda la partida, incluido el desenlace. La perspectiva de un jugador filtra las entidades en el mapa y minimapa. El terreno base, el marcador y el resumen siguen siendo de espectador.
 
 ## Gráficos y sonido
 
 Pulsa el botón de ajustes junto al altavoz. Puedes cambiar entre el mapa detallado y el esquemático sin perder el instante de la partida. El altavoz silencia el visor y los ajustes permiten graduar el volumen.
 
-El mapa detallado usa tres láminas originales de 16 dibujos cada una, generadas para este proyecto. La tela azul se tiñe según el color de cada jugador. Hay imágenes distintas para varias especies, recursos, edificios, unidades militares y cimientos. El visor anima los pasos del aldeano en desplazamientos observados. Otras figuras se desplazan entre las posiciones medidas con una pose fija. La orientación y las sombras son aproximadas. Algunos tipos comparten ilustración y el estilo arquitectónico no cambia por civilización o edad.
+En la vista detallada de partidas con estados, las unidades a pie alternan piernas y brazos, los caballos trotan por diagonales y los jinetes acompañan el movimiento. La fauna también tiene animación propia. En **Personalizar recursos** puedes previsualizar la marcha de cada figura aunque la partida esté en pausa. La vista esquemática conserva sus símbolos.
+
+El visor genera las posturas con modelos articulados propios. Calcula la fase de la zancada a partir de la distancia recorrida entre posiciones observadas. Usa 16 orientaciones y 24 fases por ciclo. La figura se detiene si falta la siguiente posición o hay un salto en los datos. Al rebobinar se recupera la misma postura en el mismo instante. Los pasos son una interpretación visual. La grabación no aporta los movimientos de cada articulación. Quedan pendientes las animaciones de ataque, recolección y construcción.
+
+Los edificios, los recursos y otras figuras usan láminas originales del proyecto. Algunos tipos comparten ilustración y el estilo arquitectónico no cambia por civilización o edad.
 
 Durante la reproducción hacia delante, el visor mezcla ambiente sintetizado, una campana de cambio de edad, efectos de construcción y de combate. En partidas con estados, la construcción suena al pasar de cimientos a edificio y el combate al registrarse una eliminación. Estos dos efectos se filtran por cámara y visibilidad. El sonido de selección responde al clic. En el mapa de órdenes, la campana indica una solicitud de avance. Una pausa o salto corta los efectos y el retroceso no reproduce eventos al revés.
 
 ### Probar un recurso de la comunidad
 
 1. En **Gráficos y sonido**, elige el elemento o efecto en **Personalizar recursos** y pulsa **Cargar archivo**. Usa material propio o con permiso de reutilización para este uso.
-2. Elige un PNG o WebP transparente de hasta 1024 × 1024 píxeles y 4 MiB, con un único elemento y una proporción parecida al ejemplo. La imagen sustituye al elemento en todos los jugadores y conserva sus propios colores. Los aldeanos personalizados usan una pose fija.
+2. Elige un PNG o WebP transparente de hasta 1024 × 1024 píxeles y 4 MiB, con un único elemento y una proporción parecida al ejemplo. La imagen sustituye al elemento en todos los jugadores y conserva sus propios colores. Si sustituyes una figura animada, se mostrará la imagen fija hasta que restaures la figura incluida.
 3. Para el audio, elige un WAV, MP3 u OGG compatible con el navegador, de hasta 5 segundos, 2 MiB y dos canales. El botón de altavoz junto al archivo permite escuchar la muestra.
 4. Pulsa la flecha de restauración para recuperar el recurso incluido. Los cambios se mantienen en memoria al abrir otra partida y se descartan al recargar la página.
 

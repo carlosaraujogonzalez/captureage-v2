@@ -770,6 +770,16 @@ dialog::backdrop {
         top: 32%;
     }
 }
+#closeups div {
+    flex-wrap: wrap;
+    margin: 8px 0 16px;
+}
+#closeups button {
+    flex: 1;
+}
+#guide #closeups button:hover {
+    border-color: var(--gold);
+}
 #guide small {
     display: block;
     margin-top: 16px;

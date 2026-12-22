@@ -1,4 +1,5 @@
 import { sprites } from './atlas.js';
+import { steps, stride } from './gait.js';
 import { effects } from './sound.js';
 import { icon } from './icons.js';
 const el = (id) => document.getElementById(id);
@@ -44,7 +45,22 @@ export function preferences(ready, sound, pause, refresh) {
         sound.volume = Number(e.target.value) / 100;
         updateAudio();
     };
+    let previewFrame;
+    function previewWalk(key) {
+        // Fixed ground anchor keeps the preview still as the limbs move.
+        const scale = ['scout', 'knight', 'spear', 'skirmisher', 'stork', 'vulture'].includes(key) ? 58 : 78;
+        const start = performance.now();
+        function paint(now) {
+            const frame = Math.floor((((now - start) / 1000) % 1) * steps);
+            const f = art.figures.get(key, 0x5aa5ff, { frame, heading: 1 });
+            ctx.clearRect(0, 0, preview.width, preview.height);
+            ctx.drawImage(f.canvas, preview.width / 2 + f.x * scale, 138 + f.y * scale, f.w * scale, f.h * scale);
+            previewFrame = requestAnimationFrame(paint);
+        }
+        paint(start);
+    }
     function show() {
+        cancelAnimationFrame(previewFrame);
         const key = choices.value;
         const audio = !!effects[key];
         const custom = audio ? sound.custom.has(key) : art?.custom.has(key);
@@ -59,6 +75,8 @@ export function preferences(ready, sound, pause, refresh) {
                 const h = 12 + Math.abs(Math.cos(x * 0.17) * Math.sin(x * 0.018)) * 83;
                 ctx.fillRect(x, 82 - h / 2, 4, h);
             }
+        } else if (art && !custom && stride(key) && prefs.open) {
+            previewWalk(key);
         } else if (art) {
             const img = art.frame(key, '#5aa5ff');
             const z = Math.min(168 / img.width, 141 / img.height);
@@ -72,18 +90,25 @@ export function preferences(ready, sound, pause, refresh) {
         }
         note.textContent =
             (custom ? 'Personalizado · ' : '') +
-            (audio ? 'WAV, MP3 u OGG · Hasta 5 s y 2 MiB' : 'PNG o WebP transparente · Un elemento por imagen');
+            (audio
+                ? 'WAV, MP3 u OGG · Hasta 5 s y 2 MiB'
+                : stride(key)
+                  ? 'Un PNG o WebP sustituye la animación por una imagen fija.'
+                  : 'PNG o WebP transparente · Un elemento por imagen');
     }
     el('settings').onclick = async () => {
         pause();
         art = await ready;
         style.value = art?.detailed ? 'detailed' : 'simple';
         style.disabled = !art;
-        show();
         prefs.showModal();
+        show();
     };
     el('donePrefs').onclick = () => prefs.close();
-    prefs.onclose = () => sound.reset();
+    prefs.onclose = () => {
+        cancelAnimationFrame(previewFrame);
+        sound.reset();
+    };
     style.onchange = () => {
         art.detailed = style.value === 'detailed';
         refresh();

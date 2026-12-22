@@ -1,3 +1,4 @@
+import { linkMotion } from './gait.js';
 // .cav2 v1: gzip JSON, one row per sampled world time, positions in 1/32 tile.
 const limit = 96 * 1024 * 1024;
 const invalid = () => {
@@ -163,6 +164,13 @@ export class StateMatch {
             }
             frame[1] = frame[1].map((v, j) => [...v, kills[players[j].id], losses[players[j].id]]);
             const i = this.frames.length;
+            // Compute once before indexing so forward play and random seeks
+            // use the same cumulative distance, including after a long stop.
+            const removed = new Set(frame[3]);
+            for (const obj of frame[2]) {
+                const prev = removed.has(obj.id) ? undefined : objects.get(obj.id);
+                linkMotion(obj, prev, frame[0] - previous);
+            }
             apply(frame, objects, mask);
             if (objects.size > 100000 || (entries += frame[2].length) > 900000) invalid();
             if (!(i % this.interval)) this.snapshots.set(i, { objects: new Map(objects), mask: mask.slice() });
@@ -210,8 +218,9 @@ export class StateMatch {
         }
         const [tick, stats] = this.frames[i],
             until = this.frames[i + 1]?.[0];
-        const fraction = until && until - tick < 2500 ? Math.max(0, (ms - tick) / (until - tick)) : 0;
-        return { tick, stats, objects: this.objects, mask: this.mask, next: this.next, fraction };
+        const interpolating = until !== undefined && until - tick < 2500 && ms >= tick;
+        const fraction = interpolating ? (ms - tick) / (until - tick) : 0;
+        return { tick, stats, objects: this.objects, mask: this.mask, next: this.next, fraction, interpolating };
     }
 }
 
@@ -223,6 +232,8 @@ export function position(obj, state) {
         obj.kind !== 70 ||
         n.kind !== 70 ||
         n.owner !== obj.owner ||
+        n.ref !== obj.ref ||
+        n.segment === 0 ||
         Math.hypot(n.x - obj.x, n.y - obj.y) > 3
     )
         return obj;

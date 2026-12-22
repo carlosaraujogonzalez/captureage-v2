@@ -174,7 +174,7 @@ export class Scene {
                     (o.owner ? ' · J' + o.owner : '') +
                     stat;
             }
-            if (this.art?.detailed) this.art.draw(g, o, x, y, scale, color, state, ms);
+            if (this.art?.detailed) this.art.draw(g, o, x, y, scale, color, state);
             else {
                 const image = this.sprite(o, color);
                 const size = (image.width * scale) / 28;

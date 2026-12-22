@@ -377,6 +377,7 @@ async function load(getMatch, example = false) {
               ? 'Demo · Estados reales'
               : 'Estados de partida';
         el('mode').classList.toggle('raw', !!game.orders);
+        el('closeups').hidden = !example;
         el('provenance').textContent = game.orders
             ? 'Archivo de órdenes. Terreno y recursos iniciales, solicitudes de construcción y destinos. Los cuadrados son órdenes, no edificios confirmados. No hay posiciones ni economía medidas tras el inicio.'
             : (example
@@ -433,6 +434,28 @@ el('demo').onclick = () => {
     el('guide').close();
     example();
 };
+// Camera bookmarks in the bundled final. Use the regular replay clock and
+// follow logic, so a pause, a seek or a camera drag works immediately.
+for (const [button, time, unit] of [
+    ['watchScout', 99726, 1861],
+    ['watchWorkers', 405368, 1857],
+    ['watchArchers', 1551928, 3196]
+]) {
+    el(button).onclick = () => {
+        el('guide').close();
+        panel('');
+        jump(time);
+        reverse = false;
+        el('reverse').setAttribute('aria-pressed', 'false');
+        speed.value = '1';
+        scene.pov = 0;
+        pov.value = '0';
+        scene.selected = unit;
+        scene.follow = true;
+        scene.scale = Math.min(87, scene.h * 0.17, scene.w * 0.16);
+        play(true);
+    };
+}
 el('full').onclick = async () => {
     try {
         if (document.fullscreenElement) await document.exitFullscreen();

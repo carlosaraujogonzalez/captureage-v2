@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { spriteKey, motion, sprites, Artwork } from '../../main/resources/static/spectator/atlas.js';
+import { spriteKey, sprites, Artwork } from '../../main/resources/static/spectator/atlas.js';
 import { Sound, soundEvents, cuesBetween } from '../../main/resources/static/spectator/sound.js';
-import { decodeMatch } from '../../main/resources/static/spectator/state.js';
+import { poseAt } from '../../main/resources/static/spectator/gait.js';
+import { decodeMatch, position } from '../../main/resources/static/spectator/state.js';
 
 const root = new URL('../../main/resources/static/spectator/', import.meta.url);
 const bytes = (name) => readFile(new URL(name, root));
@@ -43,15 +44,33 @@ test('Arabia uses the correct local forms and keeps foundations separate', () =>
     }
 });
 
-test('Walk frames are deterministic and skipped without an observed move', () => {
-    const worker = { id: 1, kind: 70, ref: 83, owner: 1, x: 8, y: 4 };
-    const state = { fraction: 0.4, next: new Map([[1, { ...worker, x: 7 }]]) };
-    assert.deepEqual(motion(worker, state, 290), { left: true, phase: 3 });
-    assert.equal(motion(worker, { ...state, fraction: 0 }, 290), null);
-    state.next.set(1, { ...worker, x: 1 });
-    assert.equal(motion(worker, state, 290), null);
-    state.next.clear();
-    assert.equal(motion(worker, state, 290), null);
+test('A seek, pause or reverse restores the exact position and pose at the same instant', () => {
+    function lookup(time, id) {
+        const state = game.at(time);
+        const unit = position(state.objects.get(id), state);
+        const key = spriteKey(unit);
+        return { key, x: unit.x, y: unit.y, ...poseAt(key, unit, state) };
+    }
+    const start = lookup(game.start, 1861);
+    assert.equal(start.heading, 2);
+    assert.ok(start.frame >= 0);
+    assert.notEqual(start.frame, lookup(game.start + 200, 1861).frame);
+    // The following tick is not a stop or a new walking cycle.
+    assert.equal(lookup(5954 - 0.01, 1861).frame, lookup(5954, 1861).frame);
+    for (const [ms, id, type] of [
+        [99726, 1861, 'scout'],
+        [405368, 1857, 'worker'],
+        [1551928, 3196, 'archer']
+    ]) {
+        const poses = Array.from({ length: 50 }, (_, i) => lookup(ms + i * 100, id));
+        assert.ok(poses.every((o) => o.key === type && o.frame >= 0));
+        assert.ok(new Set(poses.map((o) => o.frame)).size > 10);
+        game.at(game.end);
+        for (let i = 49; i >= 0; i--) {
+            assert.deepEqual(lookup(ms + i * 100, id), poses[i]);
+            assert.deepEqual(lookup(ms + i * 100, id), poses[i]);
+        }
+    }
 });
 
 test('Replacing a local picture clears the cache and releases the previous bitmap', () => {
